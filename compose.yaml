@@ -1,0 +1,24 @@
+services:
+  fileform:
+    build:
+      context: .
+      args:
+        OFFICE: ${FILEFORM_WITH_OFFICE:-false}
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      FILEFORM_API_KEYS: ${FILEFORM_API_KEYS:-}
+      FILEFORM_ADMIN_TOKEN: ${FILEFORM_ADMIN_TOKEN:-}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=768m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 160
+    mem_limit: 1500m
+    cpus: 2.0
+    init: true
+

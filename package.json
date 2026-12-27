@@ -1,0 +1,47 @@
+{
+  "name": "fileform",
+  "version": "1.0.0",
+  "description": "File conversion and image editing workspace",
+  "scripts": {
+    "test": "node --test tests/engines.test.js",
+    "dev": "concurrently -k \"node --watch server/index.js\" \"vite --host 127.0.0.1\"",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "test:ui": "node tests/browser.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@e965/xlsx": "^0.20.3",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@napi-rs/canvas": "^1.2.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "fflate": "^0.8.4",
+    "ffmpeg-static": "^5.3.0",
+    "file-type": "^22.4.0",
+    "helmet": "^9.0.0",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^1.96.0",
+    "marked": "^18.4.4",
+    "multer": "^2.5.0",
+    "papaparse": "^5.7.2",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "sanitize-html": "^2.19.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "axe-core": "^4.14.1",
+    "concurrently": "^10.1.0",
+    "playwright": "^1.66.1",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}
