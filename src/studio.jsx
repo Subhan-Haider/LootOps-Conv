@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowRight, Crop, Download, FlipHorizontal2, FlipVertical2, Image, Layers3, Lock, Maximize, Minus, Plus, Redo2, RotateCcw, Scan, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Stamp, Undo2, Unlock, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeft, ArrowLeftRight, Crop, Download, FlipHorizontal2, FlipVertical2, Image, Layers3, Lock, Maximize, Minus, Plus, Redo2, RotateCcw, Scan, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Stamp, Undo2, Unlock, X } from 'lucide-react'
 import { asBytes, browserInput, extension } from '../shared/catalog.js'
 import { Alert, Check, Field, Numeric, Picker, Section, Select, Slider } from './ui.jsx'
 import { remember, runJob, saveFile, saveZip } from './client.js'
@@ -49,11 +49,12 @@ export default function Studio(){
     setAdding(false)
   }
   async function example(){
+    setAdding(true)
     try {
       const response=await fetch('/alpine-lake.jpg')
       if(!response.ok)throw Error('The sample image could not be loaded.')
       await add([new File([await response.blob()],'alpine-lake.jpg',{type:'image/jpeg'})])
-    }catch(err){setError(err.message)}
+    }catch(err){setError(err.message)}finally{setAdding(false)}
   }
   useEffect(()=>{if(params.get('sample')==='1'&&!auto.current){auto.current=true;example()}},[params])
   useEffect(()=>{
@@ -197,9 +198,9 @@ export default function Studio(){
   const ratio=viewDims?viewDims.width/viewDims.height:1.5
   const fitW=Math.max(100,Math.min(previewSize.width-44,(previewSize.height-60)*ratio,viewDims?.width||1440))
   const stageWidth=fitW*zoom/100
-  return <main className="studio-page"><div className="studio-top"><div><Link to="/" className="icon-btn" title="Back to converter" aria-label="Back to converter"><ArrowLeft size={18}/></Link><h1>Image Studio</h1>{selected&&<span className="studio-filename">{selected.file.name}</span>}</div><div className="studio-history"><button className="icon-btn" disabled={!selected?.past.length||busy} title="Undo" aria-label="Undo" onClick={()=>undo()}><Undo2 size={18}/></button><button className="icon-btn" disabled={!selected?.future.length||busy} title="Redo" aria-label="Redo" onClick={()=>undo(true)}><Redo2 size={18}/></button><span className="toolbar-divider"/><button className="button small studio-visual-link" aria-label="Visual editor for current image" title="Edit on visual canvas" disabled={!selected||busy} onClick={openVisual}><Layers3 size={15}/><span>Visual editor</span></button><button className="button small studio-reset" aria-label="Reset edits" title="Reset edits" disabled={!selected||busy} onClick={()=>{change(defaults);setError('');setZoom(100)}}><RotateCcw size={15}/><span>Reset</span></button></div></div>
+  return <main className={'studio-page'+(!selected?' studio-intro-page':'')}><div className="studio-top"><div><Link to="/" className="icon-btn" title="Back to converter" aria-label="Back to converter"><ArrowLeft size={19}/></Link><div className="studio-title"><h1>Image Studio</h1>{!selected&&<p>Resize, adjust, and export images.</p>}</div>{selected&&<span className="studio-filename">{selected.file.name}</span>}</div><div className="studio-history"><button className="icon-btn" disabled={!selected?.past.length||busy} title="Undo" aria-label="Undo" onClick={()=>undo()}><Undo2 size={18}/></button><button className="icon-btn" disabled={!selected?.future.length||busy} title="Redo" aria-label="Redo" onClick={()=>undo(true)}><Redo2 size={18}/></button><span className="toolbar-divider"/><button className="button small studio-visual-link" aria-label="Visual editor for current image" title="Edit on visual canvas" disabled={!selected||busy} onClick={openVisual}><Layers3 size={15}/><span>Visual editor</span></button><button className="button small studio-reset" aria-label="Reset edits" title="Reset edits" disabled={!selected||busy} onClick={()=>{change(defaults);setError('');setZoom(100)}}><RotateCcw size={15}/><span>Reset</span></button></div></div>
   {error&&<div className="studio-alert"><Alert onClose={()=>setError('')}>{error}</Alert></div>}
-  <div className="studio-grid">
+  <div className={'studio-grid'+(!selected?' studio-grid-empty':'')}>
     <aside className="file-rail" aria-label="Image files"><div className="rail-head"><strong>Files</strong><span>{entries.length}</span></div><div className="rail-list">{entries.map(item=><div key={item.id} className={'rail-row'+(selected?.id===item.id?' active':'')}><button className="rail-file" title={item.file.name} onClick={()=>{setActive(item.id);setMoving(null)}}><img src={item.url} alt=""/><span><strong>{item.file.name}</strong><small>{asBytes(item.file.size)}</small></span></button><button className="icon-btn rail-remove" aria-label={'Remove '+item.file.name} disabled={busy} onClick={()=>{setMoving(null);URL.revokeObjectURL(item.url);setEntries(current=>current.filter(entry=>entry.id!==item.id))}}><X size={14}/></button></div>)}</div><Picker onFiles={files=>!markBusy&&add(files)} accept={imageMime} compact>{open=><button className="button small" disabled={markBusy} onClick={open}><Plus size={16}/> Add images</button>}</Picker>{entries.length>1&&<button className="button small apply-all" onClick={applyAll} disabled={busy}><Layers3 size={15}/> Apply to all</button>}</aside>
     <section className="preview-column" aria-label="Image preview"><div className="preview-bar"><div className="segment" aria-label="Preview mode">{[['preview','Edited'],['original','Original'],['compare','Compare']].map(([key,label])=><button className={view===key?'active':''} aria-pressed={view===key} disabled={!selected} key={key} onClick={()=>setView(key)}>{key==='compare'&&<ArrowLeftRight size={14}/>} {label}</button>)}</div>{selected&&<span className="render-label" aria-live="polite">{ready?'Preview ready':'Rendering…'}</span>}</div>
     <div className={'preview-stage'+(selected?' image-loaded':'')} ref={pane}>
@@ -207,7 +208,15 @@ export default function Studio(){
         <canvas ref={canvasRef} className={'render-canvas'+(view==='original'?' hidden-layer':'')} aria-label="Edited image"/>
         {view!=='preview'&&<img src={selected.url} alt="Original preview" className="original-layer" style={view==='compare'?{clipPath:'inset(0 '+(100-split)+'% 0 0)'}:{}}/>}
         {view==='compare'&&<><span className="compare-label left">Original</span><span className="compare-label right">Edited</span><span className="split-line" style={{left:split+'%'}}><span><ArrowLeftRight size={16}/></span></span><input className="split-input" aria-label="Before and after divider" type="range" min={0} max={100} value={split} onChange={event=>setSplit(+event.target.value)}/></>}
-      </div></div>:<div className="studio-empty"><Picker accept={imageMime} onFiles={files=>!markBusy&&add(files)}>{(open,drag)=><><span className="upload-icon"><Image size={24}/></span><strong>{drag?'Drop to open images':'Open an image'}</strong><span className="drop-hint">Drag, drop, or paste an image to start editing.</span><button className="button primary" disabled={markBusy} onClick={open}><Plus size={17}/>{adding?'Opening…':'Choose images'}</button><button className="text-action" disabled={markBusy} onClick={example}>Try the sample image <ArrowRight size={15}/></button></>}</Picker></div>}
+      </div></div>:<div className="studio-empty">
+        <Picker accept={imageMime} onFiles={files=>!markBusy&&add(files)}>{(open,drag)=><>
+          <span className="upload-icon"><Image size={27} strokeWidth={1.8}/></span>
+          <strong>{drag?'Drop to open images':'Open an image'}</strong>
+          <span className="drop-hint">Drag, drop, or paste images to start editing.</span>
+          <button className="button primary" disabled={markBusy} onClick={open}><Plus size={18}/>{adding?'Opening…':'Choose images'}</button>
+          <small className="studio-upload-formats">JPG, PNG, WebP, AVIF, GIF, BMP</small>
+        </>}</Picker>
+      </div>}
     </div>
     <div className="preview-footer"><span>{viewDims?viewDims.width+' × '+viewDims.height+' px':selected?'Calculating size…':'Image preview'}</span><div className="zoom-tools"><button className="icon-btn small" aria-label="Zoom out" disabled={!selected||zoom<=25} onClick={()=>setZoom(v=>Math.max(25,v-25))}><Minus size={16}/></button><button className="button small zoom-value" title="Fit to screen" aria-label="Fit to screen" disabled={!selected} onClick={()=>setZoom(100)}>{zoom===100?'Fit':zoom+'%'}</button><button className="icon-btn small" aria-label="Zoom in" disabled={!selected||zoom>=250} onClick={()=>setZoom(v=>v+25)}><Plus size={16}/></button><span className="toolbar-divider"/><button className="icon-btn small" aria-label="Fullscreen preview" disabled={!selected} onClick={()=>document.fullscreenElement?document.exitFullscreen():pane.current?.requestFullscreen()?.catch(()=>setError('Fullscreen is unavailable.'))}><Maximize size={16}/></button></div></div>
     </section>
