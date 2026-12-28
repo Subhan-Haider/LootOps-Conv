@@ -4,6 +4,7 @@ const pages={
   '/':['File Converter','Convert files, edit images, and organize PDFs in one workspace.'],
   '/tools':['All Tools','Browse image, PDF, video, audio, document, spreadsheet, presentation, and archive tools.'],
   '/studio':['Image Studio','Adjust, resize, watermark, compare, and export images in your browser.'],
+  '/editor':['Visual Editor','Move, resize, and rotate layers on images and PDF pages, then export.'],
   '/batch':['Batch Converter','Set output formats per file and download completed conversions in a ZIP.'],
   '/formats':['Supported Formats','See the file format compatibility matrix for this installation.'],
   '/api-docs':['Conversion API','Get API authentication, endpoints, examples, errors, and conversion limits.'],
@@ -55,4 +56,3 @@ export function sitemapRoutes(capabilities){
   const paths=Object.values(capabilities).flatMap(group=>Object.entries(group).flatMap(([from,list])=>list.filter(to=>from!==to).map(to=>'/'+from+'-to-'+to)))
   return [...new Set([...Object.keys(pages),...Object.keys(categories).map(key=>'/tools/'+key),...pdfOperations.map(([key])=>'/tools/pdf/'+key),...paths])].filter(path=>metadata(path,capabilities).indexable)
 }
-

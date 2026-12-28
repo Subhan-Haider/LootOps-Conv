@@ -37,6 +37,8 @@ Copy `.env.example` to `.env` for local use. Use your deployment's secret store 
 | `FFMPEG_PATH` | Optional executable override for FFmpeg. |
 | `SOFFICE_PATH` | Optional executable override for LibreOffice. |
 
+The [Visual Editor](docs/visual-editor.md) adds a local canvas for image and PDF layers, direct transforms, page editing, and vector PDF overlays.
+
 The developer reference is available at `/api-docs`. It contains cURL, JavaScript, and Python examples and an interactive read-only capability request. The admin dashboard at `/admin` shows live queue state, conversion outcomes, and resource metrics. These metrics reflect the running process. Individual file names and content are excluded from the dashboard.
 
 ## Conversion catalog
@@ -58,7 +60,7 @@ The **Supported formats** screen and `GET /api/capabilities` expose the same com
 ## Processing and limits
 
 - Media and complex formats use real background jobs with two concurrent workers, disk-backed upload staging, bounded output, and timeouts.
-- The API accepts up to 40 MB per request. The PDF merge tool accepts up to ten files within that limit. Other API conversions accept one file per job. The website's batch queue submits independent jobs and supports individual or ZIP downloads.
+- The API accepts up to 40 MB per request. The PDF merge tool accepts up to ten files within that limit. Other API conversions accept one file per job. The website's batch queue submits independent jobs and supports individual or ZIP downloads. Add files or a folder from the picker. Files from nested folders join the same queue.
 - Server jobs use private tokens. The website deletes a job after retrieving its result. Unclaimed completed jobs are eligible for cleanup 15 minutes after job creation.
 - The website stores local history metadata and appearance preferences in browser storage. It keeps completed file contents in the current queue until the page is left or the row removed.
 - Office fidelity depends on the fonts and import filters installed on the server. There is no production service deployment, persistent multi-instance queue, account-backed key management, webhook delivery, or full Office/PDF and advanced media coverage in this checkout.
@@ -84,10 +86,10 @@ npm start
 # In a separate terminal
 npx playwright install chromium
 npm run test:ui
+npm run test:visual
 npm audit --omit=dev
 ```
 
 The browser suite uses `http://127.0.0.1:8787` by default. Set `FILEFORM_TEST_URL` to use another local port, `FILEFORM_TEST_ADMIN` for authenticated dashboard coverage, or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chromium. It writes screenshots to `test-results/` by default. The test suite generates its own small PDF, image, spreadsheet, archive, and silent media fixtures.
 
 See [design research and the UI system](docs/design.md) for design decisions, references, and the sample image.
-

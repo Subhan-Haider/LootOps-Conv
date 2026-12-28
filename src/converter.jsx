@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowDownToLine, ArrowLeftRight, ArrowRight, ArrowUpRight, ChevronRight, CircleStop, FileArchive, FileText, Image, Layers3, Plus, RotateCcw, Scan, Settings2, ShieldCheck, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowDownToLine, ArrowLeftRight, ArrowRight, ArrowUpRight, ChevronRight, CircleStop, FileArchive, FileText, FolderPlus, Image, Layers3, Plus, RotateCcw, Scan, Settings2, ShieldCheck, X } from 'lucide-react'
 import { asBytes, categories, categoryFor, extension, formatLabel, formatsFor, pdfOperations } from '../shared/catalog.js'
 import { Alert, Check as CheckBox, Dialog, Field, FileType, Numeric, Picker, Select, Slider, State, ToolGrid } from './ui.jsx'
 import { matches, remember, runJob, saveFile, saveZip } from './client.js'
 import { canConvertLocally, convertLocal } from './local-conversion.js'
+import { passToVisualEditor } from './visual-source.js'
 
 const PdfPreview=lazy(()=>import('./pdf-preview.jsx'))
+const MediaPreview=lazy(()=>import('./media-preview.jsx'))
 const busy = status => ['uploading','queued','processing'].includes(status)
 function optionsFor(matrix,category,ext){
   return ext ? formatsFor(ext,matrix,category) : [...new Set(Object.entries(matrix).filter(([k])=>category==='any'||k===category).flatMap(([,group])=>Object.values(group).flat()))]
@@ -17,9 +19,10 @@ function sourceCategory(matrix,ext,output){
   return Object.keys(matrix).find(key=>matrix[key][ext]?.includes(output))
 }
 export default function Converter({matrix,category='any',from='',to='',operation='',home=false}) {
+  const navigate=useNavigate()
   const [files,setFiles]=useState([]), [input,setInput]=useState(from), [output,setOutput]=useState(to)
   const [options,setOptions]=useState({quality:85}), [error,setError]=useState(''), [editing,setEditing]=useState(false)
-  const [result,setResult]=useState(null), [packing,setPacking]=useState(false), [batch,setBatch]=useState(false)
+  const [result,setResult]=useState(null), [previewSource,setPreviewSource]=useState(null), [packing,setPacking]=useState(false), [batch,setBatch]=useState(false)
   const controllers=useRef(new Map()), stopBatch=useRef(false)
   const pdf=!!operation
   const sources=[...new Set(Object.entries(matrix).filter(([key])=>category==='any'||category===key).flatMap(([,group])=>Object.keys(group)))].sort()
@@ -99,23 +102,26 @@ export default function Converter({matrix,category='any',from='',to='',operation
     setPacking(true)
     try{await saveZip(done.filter(row=>row.blob))}catch{setError('The ZIP could not be created. Download files individually.')}finally{setPacking(false)}
   }
-  const previewUrl=useObjectUrl(result?.blob)
+  const previewUrl=useObjectUrl(result?.blob), sourceUrl=useObjectUrl(previewSource?.file)
+  const sourceKind=previewSource&&categoryFor(previewSource.ext)
+  const zipReady=done.some(row=>row.blob)
+  const pending=files.some(row=>row.status!=='done')
   return <div className={'converter-shell'+(home?' home-converter':'')}>
-    <div className="converter-head"><span className="head-icon"><ArrowLeftRight size={17}/></span><strong>{pdf ? pdfOperations.find(([key])=>key===operation)?.[1] : files.length?'Conversion queue':'File converter'}</strong><span className="process-tag"><span/> {files.length?files.length+' '+(files.length===1?'file':'files'):'Ready'}</span></div>
+    {(!home||files.length>0)&&<div className="converter-head"><span className="head-icon"><ArrowLeftRight size={17}/></span><strong>{pdf ? pdfOperations.find(([key])=>key===operation)?.[1] : files.length?'Conversion queue':'File converter'}</strong><span className="process-tag"><span/> {files.length?files.length+' '+(files.length===1?'file':'files'):'File settings'}</span></div>}
     <div className="converter-body">
-      {!pdf&&<div className="format-strip"><div className="format-field"><span>From</span><Select label="Source format" options={[[ '', 'Auto detect'],...sources]} value={input} disabled={!!from||active||files.length>0} onChange={value=>{setInput(value);if(output&&!optionsFor(matrix,category,value).includes(output))setOutput('')}}/></div><ArrowRight size={17} className="format-arrow"/><div className="format-field"><span>To</span><Select label="Output format" options={[[ '', 'Select format'],...outputs]} value={output} onChange={setFormat} disabled={!!to||active}/></div>{showSettings&&<button className={'icon-btn setting-trigger'+(editing?' selected':'')} aria-label="Conversion settings" aria-expanded={editing} onClick={()=>setEditing(!editing)}><Settings2 size={19}/></button>}</div>}
+      {!pdf&&<div className="format-strip"><div className="format-field"><span>From</span><Select label="Source format" options={[[ '', 'Auto detect'],...sources]} value={input} disabled={!!from||active||files.length>0} onChange={value=>{setInput(value);if(output&&!optionsFor(matrix,category,value).includes(output))setOutput('')}}/></div><ArrowRight size={17} className="format-arrow"/><div className="format-field"><span>{files.length>1?'Batch output':'To'}</span><Select label="Output format" options={[[ '', 'Select format'],...outputs]} value={output} onChange={setFormat} disabled={!!to||active}/></div>{showSettings&&<button className={'icon-btn setting-trigger'+(editing?' selected':'')} aria-label="Conversion settings" aria-expanded={editing} onClick={()=>setEditing(!editing)}><Settings2 size={19}/></button>}</div>}
       {pdfRender&&to!=='txt'&&<div className="conversion-settings pdf-settings input-grid"><Numeric label="Page number" min={1} max={500} value={options.page??1} onChange={value=>set('page',value)}/><Numeric label="Resolution" min={36} max={250} value={options.dpi??144} unit="DPI" onChange={value=>set('dpi',value)}/></div>}
       {editing&&<div className="conversion-settings"><ConversionSettings kinds={new Set([kind,...files.map(row=>categoryFor(row.ext))])} options={options} set={set}/></div>}
       {pdf&&<div className="conversion-settings pdf-settings">{!['merge','compress'].includes(operation)&&<Field label="Pages" hint="Leave blank for all pages. Enter ranges such as 1, 3-5."><input placeholder="All pages" value={options.pages||''} onChange={event=>set('pages',event.target.value)}/></Field>}{operation==='rotate'&&<Field label="Rotation"><Select label="Rotation" value={String(options.angle||90)} options={['90','180','270'].map(x=>[x,x+'°'])} onChange={value=>set('angle',value)}/></Field>}{operation==='watermark'&&<Field label="Watermark text"><input value={options.text||''} onChange={event=>set('text',event.target.value)} maxLength={100} placeholder="Watermark"/></Field>}{operation==='merge'&&<p className="muted">Add two or more PDFs. Use the row arrows to set the page order.</p>}{operation==='compress'&&<p className="muted">Repackages PDF objects without resampling images. Savings vary by file.</p>}</div>}
-      <Picker onFiles={add} accept={(input?[input]:sources).map(x=>'.'+x).join(',')} current={files.length} compact={!!files.length}>{(open,drag)=>files.length?<button className="button small" onClick={open}><Plus size={16}/>{drag?'Drop files here':'Add files'}</button>:null}</Picker>
-      {!files.length&&<div className="converter-drop-label"><span><ShieldCheck size={14}/> Private file processing</span><span>Up to 40 MB per file</span></div>}
+      <Picker onFiles={add} accept={(input?[input]:sources).map(x=>'.'+x).join(',')} current={files.length} compact={!!files.length} allowFolders={!pdf||operation==='merge'}>{(open,drag,openFolder)=>files.length?<div className="picker-actions"><button className="button small" onClick={open}><Plus size={16}/>{drag?'Drop files here':'Add files'}</button>{(!pdf||operation==='merge')&&<button className="button small" onClick={openFolder}><FolderPlus size={16}/>Add folder</button>}</div>:null}</Picker>
+      {!files.length&&<div className="converter-drop-label"><span><ShieldCheck size={14}/> {home||kind==='image'?'Compatible images stay on this device':'Temporary server processing'}</span><span>Up to 40 MB per file</span></div>}
       {error&&<Alert onClose={()=>setError('')}>{error}</Alert>}
       {!!files.length&&<div className="queue" aria-label="Conversion queue">{files.map((row,index)=><div className="queue-line" key={row.id}>
         <FileType name={row.file.name} category={categoryFor(row.ext)}/>
         <div className="queue-name"><strong title={row.file.name}>{row.file.name}</strong><small>{asBytes(row.file.size)}{row.blob&&' → '+asBytes(row.blob.size)}{row.status==='ready'&&!pdf&&canConvertLocally(category==='any'?sourceCategory(matrix,row.ext,row.target):category,row.ext,row.target,options)&&' · On device'}</small>{row.error&&row.status==='failed'&&<small className="row-error">{row.error}</small>}</div>
         {!pdf&&row.status!=='done'&&<Select label={'Output for '+row.file.name} disabled={active||!!to} value={row.target} options={optionsFor(matrix,category,row.ext)} onChange={target=>update(row.id,{target})}/>}
         <span aria-live="polite"><State value={row.status}/></span>
-        <div className="row-actions">{row.status==='done'&&row.blob&&<><button className="icon-btn" aria-label={'Preview '+row.filename} title="Preview output" onClick={()=>setResult(row)}><Scan size={16}/></button><button className="icon-btn" aria-label={'Download '+row.filename} title="Download" onClick={()=>saveFile(row.blob,row.filename)}><ArrowDownToLine size={17}/></button></>}
+        <div className="row-actions">{row.status==='ready'&&['audio','video','pdf','image'].includes(categoryFor(row.ext))&&<button className="icon-btn source-preview-button" aria-label={'Preview source '+row.file.name} title="Preview source file" onClick={()=>setPreviewSource(row)}><Scan size={16}/></button>}{row.status==='done'&&row.blob&&<><button className="icon-btn" aria-label={'Preview '+row.filename} title="Preview output" onClick={()=>setResult(row)}><Scan size={16}/></button><button className="icon-btn" aria-label={'Download '+row.filename} title="Download" onClick={()=>saveFile(row.blob,row.filename)}><ArrowDownToLine size={17}/></button></>}
         {busy(row.status)&&controllers.current.has(row.id)&&<button className="icon-btn" title="Cancel conversion" aria-label={'Cancel '+row.file.name} onClick={()=>controllers.current.get(row.id)?.abort()}><CircleStop size={17}/></button>}
         {row.status==='failed'&&!pdf&&<button className="icon-btn" aria-label={'Retry '+row.file.name} title="Retry conversion" disabled={active} onClick={()=>convert(row)}><RotateCcw size={16}/></button>}
         {row.status==='ready'&&!pdf&&<button className="icon-btn rename-btn" title="Rename output" aria-label={'Rename output for '+row.file.name} onClick={()=>update(row.id,{rename:!row.rename})}><Settings2 size={16}/></button>}
@@ -126,8 +132,9 @@ export default function Converter({matrix,category='any',from='',to='',operation
         {row.status==='processing'&&row.seconds!=null&&<small className="processed-time">{Math.floor(row.seconds)} s of media processed</small>}
       </div>)}</div>}
     </div>
-    <div className="converter-footer"><span className={files.length?"footer-hint":"footer-hint paste-hint"}>{files.length?<><Layers3 size={15}/>{done.length?done.length+' complete':files.length+' in queue'}</>:<> <span className="keycap">{/Mac/.test(navigator.platform)?'⌘':'Ctrl'}</span> <span className="keycap">V</span> <span>to paste a file</span></>}</span><div className="footer-buttons">{active&&<button className="button small" onClick={()=>{stopBatch.current=true;for(const current of controllers.current.values())current.abort()}}>Cancel</button>}{done.some(row=>row.blob)&&<button className="button" disabled={packing} onClick={downloadAll}><FileArchive size={16}/>{packing?'Creating ZIP…':'Download ZIP'}</button>}<button className="button primary convert-action" disabled={active||!files.some(row=>row.status!=='done')} onClick={convertAll}>{active?'Converting…':pdf?'Run tool':'Convert'}<ArrowRight size={17}/></button></div></div>
-    {result&&<Dialog title={result.filename} onClose={()=>setResult(null)}>{result.blob.type==='application/pdf'?<Suspense fallback={<p role="status">Loading PDF preview…</p>}><PdfPreview blob={result.blob}/></Suspense>:result.blob.type.startsWith('image/')?<img className="result-image" alt="Converted output" src={previewUrl}/>:result.blob.type.startsWith('video/')?<video className="result-image" src={previewUrl} controls/>:result.blob.type.startsWith('audio/')?<audio src={previewUrl} controls/>:<div className="empty"><FileText size={24}/><p>{result.filename} · {asBytes(result.blob.size)}</p></div>}<button className="button primary" onClick={()=>saveFile(result.blob,result.filename)}><ArrowDownToLine size={17}/>Download</button></Dialog>}
+    <div className="converter-footer"><span className={files.length?"footer-hint":"footer-hint paste-hint"}>{files.length?<><Layers3 size={15}/>{done.length?done.length+' complete':files.length+' in queue'}</>:<> <span className="keycap">{/Mac/.test(navigator.platform)?'⌘':'Ctrl'}</span> <span className="keycap">V</span> <span>to paste a file</span></>}</span><div className="footer-buttons">{active&&<button className="button small" onClick={()=>{stopBatch.current=true;for(const current of controllers.current.values())current.abort()}}>Cancel</button>}{zipReady&&<button className={'button'+(!pending?' primary':'')} disabled={packing} onClick={downloadAll}><FileArchive size={16}/>{packing?'Creating ZIP…':'Download ZIP'}</button>}{(!zipReady||pending)&&<button className="button primary convert-action" disabled={active||!pending} onClick={convertAll}>{active?'Converting…':pdf?'Run tool':'Convert'}<ArrowRight size={17}/></button>}</div></div>
+    {previewSource&&<Dialog title={previewSource.file.name} onClose={()=>setPreviewSource(null)}>{sourceKind==='video'||sourceKind==='audio'?<Suspense fallback={<p role="status">Loading media preview…</p>}><MediaPreview url={sourceUrl} video={sourceKind==='video'} options={options} onTrim={value=>{setOptions(current=>({...current,...value}));setEditing(true)}} onClose={()=>setPreviewSource(null)}/></Suspense>:sourceKind==='pdf'?<><Suspense fallback={<p role="status">Loading PDF preview…</p>}><PdfPreview blob={previewSource.file}/></Suspense><button className="button" onClick={()=>{passToVisualEditor({file:previewSource.file});navigate('/editor')}}><Layers3 size={16}/> Edit PDF visually</button></>:<img className="result-image" alt="Source image preview" src={sourceUrl}/>}</Dialog>}
+    {result&&<Dialog title={result.filename} onClose={()=>setResult(null)}>{result.blob.type==='application/pdf'?<Suspense fallback={<p role="status">Loading PDF preview…</p>}><PdfPreview blob={result.blob}/></Suspense>:result.blob.type.startsWith('image/')?<img className="result-image" alt="Converted output" src={previewUrl}/>:result.blob.type.startsWith('video/')?<video className="result-image" src={previewUrl} controls/>:result.blob.type.startsWith('audio/')?<audio src={previewUrl} controls/>:<div className="empty"><FileText size={24}/><p>{result.filename} · {asBytes(result.blob.size)}</p></div>}<div className="dialog-actions">{result.blob.type==='application/pdf'&&<button className="button" onClick={()=>{passToVisualEditor({file:new File([result.blob],result.filename,{type:'application/pdf'})});navigate('/editor')}}><Layers3 size={16}/> Edit PDF visually</button>}<button className="button primary" onClick={()=>saveFile(result.blob,result.filename)}><ArrowDownToLine size={17}/>Download</button></div></Dialog>}
   </div>
 }
 function useObjectUrl(blob){
@@ -138,10 +145,22 @@ function useObjectUrl(blob){
 function ConversionSettings({kinds,options,set}){
   return <>{kinds.has('image')&&<><Slider label="Image quality" min={1} value={options.quality} onChange={value=>set('quality',value)}/><div className="input-grid"><Numeric label="Maximum width" value={options.width} onChange={value=>set('width',value)} min={1} max={8192} unit="px"/><Numeric label="Maximum height" value={options.height} onChange={value=>set('height',value)} min={1} max={8192} unit="px"/></div><CheckBox label="Lossless WebP" checked={options.lossless} onChange={value=>set('lossless',value)}/><CheckBox label="Keep image metadata" checked={options.metadata} onChange={value=>set('metadata',value)}/></>}{(kinds.has('video')||kinds.has('audio'))&&<div className="input-grid"><Numeric label="Start time" value={options.start} onChange={value=>set('start',value)} unit="s"/><Numeric label="Duration" value={options.duration} onChange={value=>set('duration',value)} unit="s"/>{kinds.has('video')&&<><Numeric label="Maximum height" min={144} max={2160} value={options.height} onChange={value=>set('height',value)} unit="px"/><Numeric label="Frame rate" min={1} max={60} value={options.fps} onChange={value=>set('fps',value)} unit="fps"/><Numeric label="Compression (CRF)" min={15} max={38} value={options.crf} onChange={value=>set('crf',value)}/></>}<Numeric label="Audio bitrate" min={32} max={320} value={options.bitrate} onChange={value=>set('bitrate',value)} unit="kbps"/><Numeric label="Sample rate" min={8000} max={48000} value={options.sampleRate} onChange={value=>set('sampleRate',value)} unit="Hz"/><Numeric label="Volume" min={0} max={300} value={options.volume} onChange={value=>set('volume',value)} unit="%"/></div>}</>
 }
+const workspaces=[
+  ['/studio','Image Studio','Resize, adjust, and compare images',Image],
+  ['/editor','Visual Editor','Add elements to images and PDFs',Layers3],
+  ['/tools/pdf','PDF tools','Merge, rotate, and organize pages',FileText],
+  ['/batch','Batch conversion','Convert a queue and download a ZIP',FileArchive]
+]
 export function Home({matrix}){
-  return <main className="page home"><div className="home-intro"><div className="home-title"><h1>File converter</h1><p>Convert images, documents, video, and audio in one place.</p></div><Link to="/formats" className="text-action format-link">Supported formats <ArrowUpRight size={15}/></Link></div>
-    <div className="home-workspace"><Converter matrix={matrix} home/><article className="studio-promo"><div className="promo-meta"><span className="promo-icon"><Image size={18}/></span><span>Image Studio</span></div><div className="promo-art" aria-hidden="true"><div className="studio-media"><div className="media-inner"/><span className="crop top-left"/><span className="crop top-right"/><span className="crop bottom-left"/><span className="crop bottom-right"/><span className="media-tag">PREVIEW</span></div></div><div className="promo-copy"><h2>Fine-tune your images.</h2><p>Resize, adjust, and compare before you export.</p><Link to="/studio?sample=1" className="button promo-button">Open Image Studio <ArrowRight size={17}/></Link></div></article></div>
+  return <main className="page home">
+    <div className="home-intro"><div className="home-title"><h1>File converter</h1><p>Convert images, documents, video, and audio.</p></div><Link to="/formats" className="text-action format-link">Supported formats <ArrowUpRight size={15}/></Link></div>
+    <div className="home-workspace">
+      <Converter matrix={matrix} home/>
+      <aside className="workspace-rail" aria-label="Workspaces">
+        <h2>Workspaces</h2>
+        <div className="workspace-links">{workspaces.map(([to,title,detail,Icon])=><Link to={to} key={to} className="workspace-link"><span className="workspace-icon"><Icon size={18}/></span><span><strong>{title}</strong><small>{detail}</small></span><ChevronRight size={15}/></Link>)}</div>
+      </aside>
+    </div>
     <section className="home-tools"><div className="section-heading"><h2>Browse by file type</h2><Link to="/tools" className="text-action">All tools <ChevronRight size={16}/></Link></div><ToolGrid capabilities={matrix}/></section>
   </main>
 }
-

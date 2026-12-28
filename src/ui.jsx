@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { cloneElement, useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Archive, AudioLines, ArrowDownUp, ArrowRight, ChevronDown, ChevronRight, CircleHelp, File, FileImage, FileText, Film, FolderOpen, Image, LayoutGrid, Menu, Moon, Presentation, Sheet, Sun, Upload, X } from 'lucide-react'
+import { Archive, AudioLines, ArrowDownUp, ArrowRight, ChevronDown, ChevronRight, CircleHelp, File, FileImage, FileText, Film, FolderOpen, FolderPlus, Image, Layers3, LayoutGrid, Menu, Moon, Presentation, Sheet, Sun, Upload, X } from 'lucide-react'
 import { categories } from '../shared/catalog.js'
+import { droppedFiles } from './folder-drop.js'
 
 export const categoryIcons = { image:Image, pdf:FileText, video:Film, audio:AudioLines, document:File, spreadsheet:Sheet, presentation:Presentation, archive:Archive }
-const navigation = [['/','Convert',ArrowDownUp],['/studio','Image Studio',Image],['/tools','All tools',LayoutGrid]]
+const navigation = [['/','Convert',ArrowDownUp],['/studio','Image Studio',Image],['/editor','Visual Editor',Layers3],['/tools','All tools',LayoutGrid]]
 export function Brand() {
   return <Link to="/" className="brand" aria-label="Fileform home"><span className="brand-icon"><ArrowDownUp size={19} strokeWidth={2.5}/></span><span>fileform<span className="brand-period">.</span></span></Link>
 }
@@ -31,10 +32,12 @@ export function ToolGrid({capabilities}) {
   })}</div>
 }
 export function Field({label,children,hint}) {
-  const id=useId()
+  const id=useId(), hintId=hint?id+'-hint':undefined
   const built=typeof children==='function'
+  const native=['input','textarea','select'].includes(children?.type)
+  if(built||native)return <div className="field"><label htmlFor={id}>{label}</label>{built?children(id):cloneElement(children,{id,'aria-describedby':hintId})}{hint&&<small id={hintId}>{hint}</small>}</div>
   const Tag=children?.type===Select?'div':'label'
-  return <Tag className="field" htmlFor={built?id:undefined}><span>{label}</span>{built?children(id):children}{hint&&<small>{hint}</small>}</Tag>
+  return <Tag className="field"><span>{label}</span>{children}{hint&&<small>{hint}</small>}</Tag>
 }
 export function Select({label,options,value,onChange,disabled=false}) {
   return <label className="select-wrap"><span className="sr-only">{label}</span><select aria-label={label} value={value} onChange={event=>onChange(event.target.value)} disabled={disabled}>{options.map(item=>{const [key,name]=Array.isArray(item)?item:[item,item.toUpperCase()]; return <option key={key} value={key}>{name}</option>})}</select><ChevronDown size={14} aria-hidden="true"/></label>
@@ -58,13 +61,26 @@ export function FileType({name,category}) {
   const Icon=categoryIcons[category]||File
   return <span title={name} className={'file-type tone-'+category}><Icon size={18}/></span>
 }
-export function Picker({onFiles,accept,multiple=true,children,compact=false,current=0}) {
-  const input=useRef(null), enter=useRef(0)
-  const [drag,setDrag]=useState(false)
+export function Picker({onFiles,accept,multiple=true,children,compact=false,current=0,allowFolders=false}) {
+  const input=useRef(null), folder=useRef(null), enter=useRef(0)
+  const [drag,setDrag]=useState(false),[reading,setReading]=useState(false)
   const open=()=>input.current?.click()
-  return <div className={'dropzone'+(drag?' dragging':'')+(compact?' compact':'')} onDragEnter={event=>{event.preventDefault();if(event.dataTransfer.types.includes('Files')){enter.current++;setDrag(true)}}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='copy'}} onDragLeave={()=>{if(--enter.current<=0){enter.current=0;setDrag(false)}}} onDrop={event=>{event.preventDefault();enter.current=0;setDrag(false);onFiles([...event.dataTransfer.files])}}>
-    <input hidden tabIndex={-1} type="file" aria-label="Upload files" ref={input} accept={accept} multiple={multiple} onChange={event=>{onFiles([...event.target.files]);event.target.value=''}}/>
-    {children?.(open,drag)||<><span className="upload-icon"><Upload size={22} strokeWidth={1.8}/></span><strong>{drag?'Drop to add files':current?'Add more files':'Drag and drop files here'}</strong><span className="drop-hint">or browse from your device</span><button className="button primary" onClick={open}><FolderOpen size={17}/>Choose files</button></>}
+  const openFolder=()=>folder.current?.click()
+  function choose(event){
+    const files=[...event.target.files]
+    onFiles(files);event.target.value=''
+  }
+  async function drop(event){
+    event.preventDefault()
+    enter.current=0;setDrag(false)
+    setReading(true)
+    try{onFiles(await droppedFiles(event.dataTransfer,allowFolders))}
+    finally{setReading(false)}
+  }
+  return <div className={'dropzone'+(drag?' dragging':'')+(compact?' compact':'')} onDragEnter={event=>{event.preventDefault();if(event.dataTransfer.types.includes('Files')){enter.current++;setDrag(true)}}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='copy'}} onDragLeave={()=>{if(--enter.current<=0){enter.current=0;setDrag(false)}}} onDrop={drop}>
+    <input hidden tabIndex={-1} type="file" aria-label="Upload files" ref={input} accept={accept} multiple={multiple} onChange={choose}/>
+    {allowFolders&&<input hidden tabIndex={-1} type="file" aria-label="Upload folder" ref={folder} webkitdirectory="" multiple onChange={choose}/>}
+    {reading?<span role="status" className="reading-files">Reading dropped files…</span>:children?.(open,drag,openFolder)||<><span className="upload-icon"><Upload size={22} strokeWidth={1.8}/></span><strong>{drag?'Drop to add files':current?'Add more files':'Drop files here'}</strong><span className="drop-hint">{allowFolders?'Add individual files or a folder.':'Browse files from your device.'}</span><div className="picker-actions"><button className="button primary" onClick={open}><FolderOpen size={16}/>Choose files</button>{allowFolders&&<button className="button" onClick={openFolder}><FolderPlus size={16}/>Choose folder</button>}</div></>}
   </div>
 }
 export function Alert({children,onClose}) {
@@ -72,11 +88,10 @@ export function Alert({children,onClose}) {
 }
 export function State({value}) {
   const labels={ready:'Ready',uploading:'Uploading',queued:'Queued',processing:'Processing',done:'Complete',failed:'Failed',cancelled:'Cancelled'}
-  return <span className={'state '+value}><i/>{labels[value]||value}</span>
+  return <span className={'state '+value}><i aria-hidden="true"/>{labels[value]||value}</span>
 }
 export function Dialog({title,children,onClose}) {
   const ref=useRef(), titleId=useId()
   useEffect(()=>{ref.current?.showModal()},[])
   return <dialog ref={ref} aria-labelledby={titleId} className="dialog" onCancel={onClose} onClick={event=>{if(event.target===ref.current)onClose()}}><div className="dialog-inner"><div className="dialog-head"><h2 id={titleId}>{title}</h2><button className="icon-btn" aria-label="Close dialog" onClick={onClose}><X size={18}/></button></div>{children}</div></dialog>
 }
-

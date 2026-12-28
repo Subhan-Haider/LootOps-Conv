@@ -10,6 +10,7 @@ import { Home } from './converter.jsx'
 import { Admin, ApiDocs, Batch, Category, Formats, HistoryPage, InfoPage, SettingsPage, Tools, Utilities } from './pages.jsx'
 import './styles.css'
 const Studio=lazy(()=>import('./studio.jsx'))
+const VisualEditor=lazy(()=>import('./visual-editor.jsx'))
 
 function App(){
   const location=useLocation()
@@ -22,7 +23,7 @@ function App(){
   },[theme])
   useEffect(()=>{fetch('/api/capabilities').then(response=>response.ok?response.json():null).then(data=>{if(data?.matrix)setMatrix(data.matrix)}).catch(()=>{})},[])
   useEffect(()=>{
-    const names={'/':'File Converter','/studio':'Image Studio','/tools':'All Tools','/formats':'Supported Formats','/api-docs':'API Documentation','/admin':'Admin Dashboard','/developer':'Developer Dashboard'}
+    const names={'/':'File Converter','/studio':'Image Studio','/editor':'Visual Editor','/tools':'All Tools','/formats':'Supported Formats','/api-docs':'API Documentation','/admin':'Admin Dashboard','/developer':'Developer Dashboard'}
     const parts=location.pathname.split('/').filter(Boolean)
     const pair=parts[0]?.match(/^([a-z0-9]+)-to-([a-z0-9]+)$/)
     const tool=parts[0]==='tools'?(parts[2]?pdfOperations.find(([key])=>key===parts[2])?.[1]:categories[parts[1]]?.title):null
@@ -39,6 +40,7 @@ function App(){
     <Route path="/" element={<Home matrix={matrix}/>}/>
     <Route path="/studio" element={<Suspense fallback={<main className="page subpage"><h1>Image Studio</h1><p role="status">Loading editor…</p></main>}><Studio/></Suspense>}/>
     <Route path="/batch" element={<Batch matrix={matrix}/>}/>
+    <Route path="/editor" element={<Suspense fallback={<main className="page subpage"><h1>Visual Editor</h1><p role="status">Loading canvas…</p></main>}><VisualEditor/></Suspense>}/>
     <Route path="/tools" element={<Tools matrix={matrix}/>}/>
     <Route path="/tools/:kind" element={<ToolRoute matrix={matrix}/>}/>
     <Route path="/tools/pdf/:operation" element={<PdfRoute matrix={matrix}/>}/>
@@ -52,7 +54,7 @@ function App(){
     {['help','faq','privacy','terms','about','contact'].map(kind=><Route key={kind} path={'/'+kind} element={<InfoPage kind={kind}/>}/>)}
     <Route path="/:pair" element={<PairRoute matrix={matrix}/>}/>
     <Route path="*" element={<Missing/>}/>
-  </Routes></div>{location.pathname!=='/studio'&&<Footer/>}</>
+  </Routes></div>{!['/studio','/editor'].includes(location.pathname)&&<Footer/>}</>
 }
 function ToolRoute({matrix}){
   const {kind}=useParams()
@@ -74,4 +76,3 @@ function Missing(){
   return <main className="page subpage"><div className="empty missing"><h1>Page unavailable</h1><p>This tool or conversion is unavailable on this installation.</p><Link className="button primary" to="/tools">Browse tools</Link></div></main>
 }
 createRoot(document.getElementById('root')).render(<BrowserRouter><App/></BrowserRouter>)
-
