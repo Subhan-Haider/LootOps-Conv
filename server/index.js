@@ -10,6 +10,7 @@ import { resolve, join, basename } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { capabilities } from './catalog.js'
 import { categories, extension, normalize, pdfOperations } from '../shared/catalog.js'
+import { externalPages } from '../shared/site-links.js'
 import { decorate, metadata, publicOrigin, sitemapRoutes } from './metadata.js'
 
 const app = express(), port = Number(process.env.PORT || 8787)
@@ -221,6 +222,7 @@ app.get('/sitemap.xml',(_req,res) => {
   res.type('xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+links.join('')+'</urlset>')
 })
 app.use('/api',(_req,res) => res.status(404).json({ error:'Endpoint unavailable.' }))
+for(const [path,url] of Object.entries(externalPages))app.get(path,(_req,res)=>res.redirect(302,url))
 app.use('/assets',express.static(resolve('dist/assets'),{immutable:true,maxAge:'1y'}))
 app.use(express.static(resolve('dist'),{index:false,maxAge:'1h'}))
 app.get(/.*/,async (req,res) => {

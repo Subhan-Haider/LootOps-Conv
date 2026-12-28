@@ -13,11 +13,7 @@ const pages={
   '/admin':['Admin Dashboard','View server conversion jobs and resource usage.'],
   '/developer':['Developer Dashboard','Configure Fileform API access and locate service metrics.'],
   '/utilities':['Text and Data Utilities','Format JSON, encode Base64, convert colors, and work with QR codes.'],
-  '/about':['About Fileform','Learn what Fileform does.'],
-  '/contact':['Contact','Find out how to contact the operator of this Fileform instance.'],
-  '/help':['Help Center','Find answers about formats, processing, and file downloads.'],
   '/faq':['Frequently Asked Questions','Answers about conversion options, file retention, and supported formats.'],
-  '/privacy':['Privacy','Read about the processing and storage of files and conversion history.'],
   '/terms':['Terms of Use','Read the terms for submitting and processing files with Fileform.']
 }
 const excluded=new Set(['/admin','/developer','/history','/settings'])

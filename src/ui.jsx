@@ -2,22 +2,23 @@ import { cloneElement, useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Archive, AudioLines, ArrowDownUp, ArrowRight, ChevronDown, ChevronRight, CircleHelp, File, FileImage, FileText, Film, FolderOpen, FolderPlus, Image, Layers3, LayoutGrid, Menu, Moon, Presentation, Sheet, Sun, Upload, X } from 'lucide-react'
 import { categories } from '../shared/catalog.js'
+import { externalPages } from '../shared/site-links.js'
 import { droppedFiles } from './folder-drop.js'
 
 export const categoryIcons = { image:Image, pdf:FileText, video:Film, audio:AudioLines, document:File, spreadsheet:Sheet, presentation:Presentation, archive:Archive }
 const navigation = [['/','Convert',ArrowDownUp],['/studio','Image Studio',Image],['/editor','Visual Editor',Layers3],['/tools','All tools',LayoutGrid]]
 export function Brand() {
-  return <Link to="/" className="brand" aria-label="Fileform home"><span className="brand-icon"><ArrowDownUp size={19} strokeWidth={2.5}/></span><span>fileform<span className="brand-period">.</span></span></Link>
+  return <Link to="/" className="brand" aria-label="Fileform home"><img className="brand-icon" src="/fileform-logo.png" width={33} height={33} alt=""/><span>fileform<span className="brand-period">.</span></span></Link>
 }
 export function Header({theme,toggleTheme}) {
   const [open,setOpen]=useState(false)
   const menu=useRef(null), trigger=useRef(null)
   useEffect(()=>{if(open)menu.current?.querySelector('a')?.focus()},[open])
   const onKeyDown=event=>{if(open&&event.key==='Escape'){setOpen(false);trigger.current?.focus()}}
-  return <header className="topbar" onKeyDown={onKeyDown}><div className="top-inner"><Brand/><nav ref={menu} aria-label="Primary" id="primary-navigation" className={open?'primary-nav mobile-open':'primary-nav'}>{navigation.map(([path,title,Icon])=><NavLink key={path} end={path==='/'} to={path} onClick={()=>setOpen(false)}><Icon size={15}/>{title}</NavLink>)}<NavLink className="mobile-history" to="/history" onClick={()=>setOpen(false)}>History</NavLink></nav><div className="top-actions"><Link className="icon-btn help-link" to="/help" title="Help center" aria-label="Help center"><CircleHelp size={18}/></Link><button className="icon-btn" onClick={toggleTheme} title={'Switch to '+(theme==='dark'?'light':'dark')+' mode'} aria-label={'Switch to '+(theme==='dark'?'light':'dark')+' mode'}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><Link to="/history" className="button small history-top">History</Link><button className="icon-btn mobile-menu" ref={trigger} aria-label="Toggle menu" aria-controls="primary-navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X size={21}/>:<Menu size={21}/>}</button></div></div></header>
+  return <header className="topbar" onKeyDown={onKeyDown}><div className="top-inner"><Brand/><nav ref={menu} aria-label="Primary" id="primary-navigation" className={open?'primary-nav mobile-open':'primary-nav'}>{navigation.map(([path,title,Icon])=><NavLink key={path} end={path==='/'} to={path} onClick={()=>setOpen(false)}><Icon size={15}/>{title}</NavLink>)}<NavLink className="mobile-history" to="/history" onClick={()=>setOpen(false)}>History</NavLink></nav><div className="top-actions"><a className="icon-btn help-link" href={externalPages['/help']} title="Help center" aria-label="Help center"><CircleHelp size={18}/></a><button className="icon-btn" onClick={toggleTheme} title={'Switch to '+(theme==='dark'?'light':'dark')+' mode'} aria-label={'Switch to '+(theme==='dark'?'light':'dark')+' mode'}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><Link to="/history" className="button small history-top">History</Link><button className="icon-btn mobile-menu" ref={trigger} aria-label="Toggle menu" aria-controls="primary-navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X size={21}/>:<Menu size={21}/>}</button></div></div></header>
 }
 export function Footer() {
-  return <footer className="foot"><div className="foot-inner"><Brand/><nav aria-label="Footer"><Link to="/formats">Formats</Link><Link to="/api-docs">API</Link><Link to="/privacy">Privacy</Link><Link to="/help">Help</Link><Link to="/settings">Settings</Link></nav></div></footer>
+  return <footer className="foot"><div className="foot-inner"><Brand/><nav aria-label="Footer"><Link to="/formats">Formats</Link><Link to="/api-docs">API</Link><a href={externalPages['/privacy']}>Privacy</a><a href={externalPages['/help']}>Help &amp; support</a><a href={externalPages['/about']}>About</a><Link to="/settings">Settings</Link></nav></div></footer>
 }
 export function Crumbs({items}) {
   return <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link>{items.map(([label,to])=><span key={label}><ChevronRight size={13}/>{to?<Link to={to}>{label}</Link>:<span aria-current="page">{label}</span>}</span>)}</nav>

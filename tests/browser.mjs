@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { resolve, join } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
 import { unzipSync } from 'fflate'
+import { externalPages } from '../shared/site-links.js'
 const base=process.env.FILEFORM_TEST_URL||'http://127.0.0.1:8787'
 const artifacts=resolve(process.env.FILEFORM_SCREENSHOTS||'test-results')
 await mkdir(artifacts,{recursive:true})
@@ -17,13 +18,20 @@ async function installedChromium(){
   return dirs.length?join(cache,dirs.at(-1),'chrome-headless-shell-win64','chrome-headless-shell.exe'):undefined
 }
 const browser=await chromium.launch({executablePath:await installedChromium()})
-const pages=['/','/tools','/batch','/tools/image','/tools/pdf','/tools/pdf/merge','/tools/pdf/split','/tools/pdf/extract','/tools/pdf/remove','/tools/pdf/reorder','/tools/pdf/rotate','/tools/pdf/number','/tools/pdf/watermark','/tools/pdf/compress','/tools/video','/tools/audio','/tools/document','/tools/spreadsheet','/tools/presentation','/tools/archive','/studio','/studio?sample=1','/editor','/editor?sample=1','/png-to-jpg','/pdf-to-png','/mp4-to-mp3','/formats','/history','/admin','/developer','/api-docs','/settings','/utilities','/about','/contact','/help','/faq','/privacy','/terms','/unsupported-to-invalid']
+const pages=['/','/tools','/batch','/tools/image','/tools/pdf','/tools/pdf/merge','/tools/pdf/split','/tools/pdf/extract','/tools/pdf/remove','/tools/pdf/reorder','/tools/pdf/rotate','/tools/pdf/number','/tools/pdf/watermark','/tools/pdf/compress','/tools/video','/tools/audio','/tools/document','/tools/spreadsheet','/tools/presentation','/tools/archive','/studio','/studio?sample=1','/editor','/editor?sample=1','/png-to-jpg','/pdf-to-png','/mp4-to-mp3','/formats','/history','/admin','/developer','/api-docs','/settings','/utilities','/faq','/terms','/unsupported-to-invalid']
 const fixture=await readFile('public/alpine-lake.jpg')
 const testFolder=await mkdtemp(join(tmpdir(),'fileform-ui-folder-'))
 await mkdir(join(testFolder,'nested'))
 await writeFile(join(testFolder,'first.jpg'),fixture)
 await writeFile(join(testFolder,'nested','second.jpg'),fixture)
 const errors=[], audited=new Set(['/','/studio?sample=1','/api-docs','/admin','/utilities'])
+async function chooseFormat(page,label,format){
+  await page.getByRole('button',{name:label+':'}).click()
+  const picker=page.getByRole('dialog',{name:label,exact:true})
+  await picker.getByRole('searchbox',{name:'Search formats'}).fill(format)
+  await picker.getByRole('button',{name:format.toUpperCase(),exact:true}).click()
+  await picker.waitFor({state:'hidden'})
+}
 try{
   for(const [profile,width,height] of [['desktop',1440,900],['tablet',768,1080],['mobile',390,844]]){
     const context=await browser.newContext({viewport:{width,height},colorScheme:'light',acceptDownloads:true})
@@ -45,6 +53,15 @@ try{
         assert.deepEqual(audit.violations.map(item=>[item.id,item.nodes.map(node=>node.target)]),[],profile+' accessibility '+route)
       }
       if(index===0){
+        const footer=page.getByRole('navigation',{name:'Footer'})
+        assert.equal(await footer.getByRole('link',{name:'Privacy',exact:true}).getAttribute('href'),externalPages['/privacy'])
+        assert.equal(await footer.getByRole('link',{name:'Help & support',exact:true}).getAttribute('href'),externalPages['/help'])
+        assert.equal(await footer.getByRole('link',{name:'About',exact:true}).getAttribute('href'),externalPages['/about'])
+        for(const [path,url] of Object.entries(externalPages)){
+          const response=await page.request.get(base+path,{maxRedirects:0})
+          assert.equal(response.status(),302)
+          assert.equal(response.headers().location,url)
+        }
         await page.getByRole('button',{name:'Switch to dark mode'}).click()
         assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
         await page.screenshot({path:join(artifacts,profile+'-home-dark.png'),animations:'disabled'})
@@ -53,9 +70,11 @@ try{
     }
     await page.goto(base+'/')
     await page.getByLabel('Upload files').setInputFiles({name:'mountain.jpg',mimeType:'image/jpeg',buffer:fixture})
-    await page.getByRole('combobox',{name:'Output for mountain.jpg',exact:true}).selectOption('webp')
+    await chooseFormat(page,'Output for mountain.jpg','webp')
     await page.getByRole('button',{name:'Convert',exact:true}).click()
     await page.getByRole('button',{name:'Download mountain.webp'}).waitFor({timeout:25000})
+    assert.equal(await page.getByRole('button',{name:'Download ZIP',exact:true}).count(),0)
+    await page.getByRole('button',{name:'Download file',exact:true}).waitFor()
     const downloaded=page.waitForEvent('download')
     await page.getByRole('button',{name:'Download mountain.webp'}).click()
     assert.equal((await downloaded).suggestedFilename(),'mountain.webp')
@@ -79,6 +98,14 @@ try{
     assert.equal((await studioDownload).suggestedFilename(),'alpine-lake.webp')
     await page.goto(base+'/history')
     await page.getByText('alpine-lake.webp',{exact:true}).waitFor()
+    const savedPreview=page.getByRole('button',{name:'Preview alpine-lake.webp',exact:true})
+    await savedPreview.waitFor()
+    await page.reload()
+    await savedPreview.click()
+    const savedImage=page.getByRole('img',{name:'Saved preview of alpine-lake.webp'})
+    await savedImage.waitFor()
+    assert.ok(await savedImage.evaluate(async image=>{await image.decode();return image.naturalWidth>0&&Math.max(image.naturalWidth,image.naturalHeight)<=320}))
+    await page.getByRole('button',{name:'Close dialog'}).click()
     if(profile==='mobile'){
       await page.getByRole('button',{name:'Toggle menu'}).click()
       await page.keyboard.press('Escape')
@@ -91,23 +118,61 @@ try{
     }
     if(profile==='desktop'){
       await page.goto(base+'/')
+      await page.getByLabel('Upload files').setInputFiles({name:'preview.jpg',mimeType:'image/jpeg',buffer:fixture})
+      await page.getByRole('button',{name:'Open thumbnail preview of preview.jpg'}).locator('img:not([hidden])').waitFor()
+      await chooseFormat(page,'Output for preview.jpg','tiff')
+      await page.getByRole('button',{name:'Convert',exact:true}).click()
+      const tiffThumbnail=page.getByRole('button',{name:'Open thumbnail preview of preview.tiff'})
+      await tiffThumbnail.locator('img:not([hidden])').waitFor({timeout:25000})
+      await tiffThumbnail.click()
+      const tiffPreview=page.getByRole('img',{name:'Converted output'})
+      await tiffPreview.waitFor()
+      assert.ok(await tiffPreview.evaluate(img=>img.complete&&img.naturalWidth>0))
+      const tiffDownload=page.waitForEvent('download')
+      await page.getByRole('dialog').getByRole('button',{name:'Download',exact:true}).click()
+      assert.equal((await tiffDownload).suggestedFilename(),'preview.tiff')
+      await page.screenshot({path:join(artifacts,'desktop-tiff-preview.png')})
+      await page.goto(base+'/')
       await page.getByLabel('Upload folder').setInputFiles(testFolder)
       await page.getByText('first.jpg',{exact:true}).waitFor()
       await page.getByText('second.jpg',{exact:true}).waitFor()
-      await page.getByRole('combobox',{name:'Output format',exact:true}).selectOption('webp')
+      await chooseFormat(page,'Output format','webp')
       await page.getByRole('button',{name:'Convert',exact:true}).click()
       await page.getByRole('button',{name:'Download second.webp'}).waitFor()
+      await page.getByRole('button',{name:'Download first.webp'}).waitFor()
+      assert.equal(await page.getByRole('button',{name:'Download ZIP',exact:true}).count(),0)
+      const firstDownload=page.waitForEvent('download',event=>event.suggestedFilename()==='first.webp')
+      const secondDownload=page.waitForEvent('download',event=>event.suggestedFilename()==='second.webp')
+      await page.getByRole('button',{name:'Download all',exact:true}).click()
+      await Promise.all([firstDownload,secondDownload])
+      await page.getByLabel('Upload files').setInputFiles([
+        {name:'third.jpg',mimeType:'image/jpeg',buffer:fixture},
+        {name:'fourth.jpg',mimeType:'image/jpeg',buffer:fixture}
+      ])
+      await page.getByRole('button',{name:'Convert',exact:true}).click()
+      await page.getByRole('button',{name:'Download ZIP',exact:true}).waitFor()
       const zipped=page.waitForEvent('download')
       await page.getByRole('button',{name:'Download ZIP',exact:true}).click()
       const archive=await unzipSync(await readFile(await (await zipped).path()))
-      assert.deepEqual(Object.keys(archive).sort(),['first.webp','second.webp'])
+      assert.deepEqual(Object.keys(archive).sort(),['first.webp','fourth.webp','second.webp','third.webp'])
       await page.screenshot({path:join(artifacts,'desktop-folder-complete.png'),fullPage:true})
+      await page.goto(base+'/')
+      await page.getByLabel('Upload files').setInputFiles(Array.from({length:36},(_,index)=>({
+        name:'batch-'+(index+1)+'.jpg',mimeType:'image/jpeg',buffer:fixture
+      })))
+      const largeQueue=page.getByRole('region',{name:'Conversion queue'})
+      assert.equal(await largeQueue.locator('.queue-line').count(),36)
+      assert.equal(await page.getByRole('alert').count(),0)
+      assert.ok(await largeQueue.evaluate(element=>element.scrollHeight>element.clientHeight))
+      await largeQueue.evaluate(element=>element.scrollTop=element.scrollHeight)
+      await page.getByRole('button',{name:'Output for batch-36.jpg:'}).click()
+      await page.getByRole('dialog',{name:'Output for batch-36.jpg'}).getByRole('button',{name:'WEBP',exact:true}).click()
       const wav=Buffer.alloc(44+32000)
       wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16)
       wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(32000,40)
       await page.goto(base+'/tools/audio')
       await page.getByLabel('Upload files').setInputFiles({name:'quiet.wav',mimeType:'audio/wav',buffer:wav})
-      await page.getByRole('combobox',{name:'Output for quiet.wav',exact:true}).selectOption('wav')
+      await chooseFormat(page,'Output for quiet.wav','wav')
       await page.getByRole('button',{name:'Preview source quiet.wav',exact:true}).click()
       await page.getByRole('slider',{name:'Playhead position',exact:true}).waitFor()
       await page.getByRole('slider',{name:'Start handle',exact:true}).focus()

@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Route, Routes, useLocation, useParams } from 'reac
 import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import { categories, pdfOperations } from '../shared/catalog.js'
+import { externalPages } from '../shared/site-links.js'
 import { Footer, Header } from './ui.jsx'
 import { fallbackMatrix } from './client.js'
 import { Home } from './converter.jsx'
@@ -51,10 +52,15 @@ function App(){
     <Route path="/admin" element={<Admin/>}/>
     <Route path="/developer" element={<Admin developer/>}/>
     <Route path="/utilities" element={<Utilities/>}/>
-    {['help','faq','privacy','terms','about','contact'].map(kind=><Route key={kind} path={'/'+kind} element={<InfoPage kind={kind}/>}/>)}
+    {['faq','terms'].map(kind=><Route key={kind} path={'/'+kind} element={<InfoPage kind={kind}/>}/>)}
+    {Object.entries(externalPages).map(([path,url])=><Route key={path} path={path} element={<ExternalRedirect url={url}/>}/>)}
     <Route path="/:pair" element={<PairRoute matrix={matrix}/>}/>
     <Route path="*" element={<Missing/>}/>
   </Routes></div>{!['/studio','/editor'].includes(location.pathname)&&<Footer/>}</>
+}
+function ExternalRedirect({url}){
+  useEffect(()=>{window.location.replace(url)},[url])
+  return <main className="page subpage narrow"><h1>Redirecting…</h1><p>Continue to <a className="text-action" href={url}>{new URL(url).hostname}</a>.</p></main>
 }
 function ToolRoute({matrix}){
   const {kind}=useParams()

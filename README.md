@@ -62,7 +62,7 @@ The **Supported formats** screen and `GET /api/capabilities` expose the same com
 - Media and complex formats use real background jobs with two concurrent workers, disk-backed upload staging, bounded output, and timeouts.
 - The API accepts up to 40 MB per request. The PDF merge tool accepts up to ten files within that limit. Other API conversions accept one file per job. The website's batch queue submits independent jobs and supports individual or ZIP downloads. Add files or a folder from the picker. Files from nested folders join the same queue.
 - Server jobs use private tokens. The website deletes a job after retrieving its result. Unclaimed completed jobs are eligible for cleanup 15 minutes after job creation.
-- The website stores local history metadata and appearance preferences in browser storage. It keeps completed file contents in the current queue until the page is left or the row removed.
+- The website stores local history metadata, reduced-size image previews, and appearance preferences in browser storage. It keeps completed file contents in the current queue until the page is left or the row removed.
 - Office fidelity depends on the fonts and import filters installed on the server. There is no production service deployment, persistent multi-instance queue, account-backed key management, webhook delivery, or full Office/PDF and advanced media coverage in this checkout.
 
 ## Container and deployment

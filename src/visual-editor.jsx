@@ -363,8 +363,8 @@ export default function VisualEditor(){
       const blob=isPdf?await (await import('./visual-pdf.js')).exportVisualPdf(source.file,state.pages,assets.current):await paintRaster(page,pageNumber,sourceImageAt(source,page),assets.current,exportFormat)
       const ext=isPdf?'pdf':exportFormat==='jpeg'?'jpg':exportFormat
       const filename=(source.file.name.replace(/\.[^.]+$/,'')||'document')+'-edited.'+ext
+      await remember({file:source.file,filename,blob})
       saveFile(blob,filename)
-      remember({file:source.file,filename,blob})
       setNotice(filename+' downloaded.')
     }catch(err){setError(err.message||'The document could not be exported.')}finally{setPending('')}
   }

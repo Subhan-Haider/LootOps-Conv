@@ -1,19 +1,20 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, ArrowDownToLine, ArrowRight, Braces, Check, ChevronRight, Clipboard, Code2, FileSearch, FileText, History, Image, Layers3, LockKeyhole, Moon, Search, Sun, Trash2 } from 'lucide-react'
-import { asBytes, categories, formatLabel, pdfOperations } from '../shared/catalog.js'
-import { Alert, Crumbs, Dialog, Empty, Field, PageIntro, Select, State, ToolGrid } from './ui.jsx'
-import { historyItems, saveFile } from './client.js'
-import Converter from './converter.jsx'
+import { Activity, ArrowDownToLine, ArrowRight, Braces, Check, ChevronLeft, ChevronRight, Clipboard, Code2, FileArchive, FileSearch, FileText, History, Image, Layers3, LayoutGrid, LockKeyhole, Moon, Search, Sun, Trash2 } from 'lucide-react'
+import { asBytes, categories, categoryFor, extension, formatLabel, normalize, pdfOperations } from '../shared/catalog.js'
+import { externalPages } from '../shared/site-links.js'
+import { Alert, categoryIcons, Crumbs, Dialog, Empty, Field, FileType, PageIntro, Select, State, ToolGrid } from './ui.jsx'
+import { historyChanged, historyItems, saveFile } from './client.js'
+import Converter, { maxBatchFiles, zipMinimumFiles } from './converter.jsx'
 
 const DataTools=lazy(()=>import('./data-tools.jsx'))
 const faq=[
  ['Where are files processed?','Image Studio previews and standard exports run on your device. The file converter and Image Studio exports marked “Server encoding” send the required file to the conversion server.'],
- ['How long are files kept?','The website deletes the server job as soon as it has retrieved the result. Other completed jobs expire after 15 minutes, with periodic cleanup. Local history stores file names and sizes, without keeping the file itself.'],
+ ['How long are files kept?','The website deletes the server job as soon as it has retrieved the result. Other completed jobs expire after 15 minutes, with periodic cleanup. Local history stores file names, sizes, and small image previews on this device.'],
  ['Why is a format missing?','The format menu depends on the source file and on the engines available on this installation. The Formats page lists available pairs.'],
  ['Why did a video fail to convert to audio?','The video must contain an audio stream. Some screen recordings and silent clips have no audio track.'],
  ['Do animated images keep all their frames?','Image Studio and the image converter work with a single frame. Convert video to GIF in the Video Converter to create an animation.'],
- ['Can I recover an old download?','Conversion History shows recent results. It does not keep file data. Open the source file again to recreate an output.']
+ ['Can I recover an old download?','Conversion History shows recent results and saved image previews. Open the source file again to recreate an output.']
 ]
 export function Tools({matrix}){
   const [query,setQuery]=useState('')
@@ -23,7 +24,31 @@ export function Tools({matrix}){
   </main>
 }
 export function Batch({matrix}){
-  return <main className="page subpage"><Crumbs items={[[ 'All tools','/tools'],['Batch converter']]}/><PageIntro title="Batch converter" description="Convert multiple files in one queue. Set defaults for the batch or select an output per file."/><div className="category-layout"><Converter matrix={matrix}/><aside className="context-panel"><h2>Batch downloads</h2><p>Download results one by one, or save all completed files as a ZIP.</p><Link className="text-action" to="/history">View conversion history <ArrowRight size={15}/></Link></aside></div></main>
+  return <main className="page subpage batch-page">
+    <Crumbs items={[[ 'All tools','/tools'],['Batch converter']]}/>
+    <header className="batch-intro">
+      <div><h1>Batch converter</h1><p>Convert multiple files at once with shared or individual output formats.</p></div>
+      <Link className="button" to="/formats">Supported formats <ArrowRight size={16}/></Link>
+    </header>
+    <div className="batch-layout">
+      <Converter matrix={matrix} batchMode/>
+      <aside className="batch-sidebar" aria-label="Batch information">
+        <section className="batch-info-card">
+          <h2>Batch limits</h2>
+          <dl className="batch-limits">
+            <div><dt>Files per queue</dt><dd>{maxBatchFiles}</dd></div>
+            <div><dt>Maximum file size</dt><dd>40 MB</dd></div>
+          </dl>
+        </section>
+        <section className="batch-info-card">
+          <h2>Download options</h2>
+          <div className="batch-download-option"><span className="batch-info-icon"><ArrowDownToLine size={19}/></span><div><strong>Individual files</strong><small>Download 1–{zipMinimumFiles-1} results separately or together.</small></div></div>
+          <div className="batch-download-option"><span className="batch-info-icon"><FileArchive size={19}/></span><div><strong>ZIP archive</strong><small>Bundle {zipMinimumFiles} or more completed files.</small></div></div>
+          <Link className="batch-history-link" to="/history"><History size={17}/> Conversion history <ArrowRight size={15}/></Link>
+        </section>
+      </aside>
+    </div>
+  </main>
 }
 export function Category({matrix,kind,operation,from,to}){
   const item=categories[kind]
@@ -40,30 +65,143 @@ function SearchBox({label,value,onChange}){
   return <label className="search-box"><Search size={17}/><input type="search" aria-label={label} placeholder={label} value={value} onChange={event=>onChange(event.target.value)}/></label>
 }
 export function Formats({matrix}){
-  const [query,setQuery]=useState(''),[tab,setTab]=useState('all')
-  const rows=Object.entries(matrix).filter(([kind])=>tab==='all'||tab===kind).flatMap(([kind,group])=>Object.entries(group).map(([ext,outputs])=>({kind,ext,outputs}))).filter(({ext,outputs})=>[ext,...outputs].some(x=>x.includes(query.trim().toLowerCase())))
-  return <main className="page subpage"><Crumbs items={[[ 'Supported formats' ]]}/><PageIntro title="Supported formats" description="Browse the input and output formats available on this installation."/><SearchBox label="Search formats" value={query} onChange={setQuery}/><div className="filter-bar" aria-label="Filter by category">{[[ 'all','All formats'],...Object.entries(categories).map(([key,group])=>[key,group.label])].map(([key,label])=><button key={key} className={'button small'+(tab===key?' selected':'')} aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</div>
-  {rows.length?<div className="table-shell"><table><thead><tr><th>Input</th><th>Category</th><th>Available output</th></tr></thead><tbody>{rows.map(({kind,ext,outputs})=><tr key={kind+ext}><td><strong>{formatLabel(ext)}</strong></td><td>{categories[kind].label}</td><td><div className="format-pills">{outputs.map(out=>out!==ext?<Link key={out} to={'/'+ext+'-to-'+out}>{formatLabel(out)}</Link>:<span key={out}>{formatLabel(out)}</span>)}</div></td></tr>)}</tbody></table></div>:<Empty icon={Search} title="No matching formats">Try another term or category.</Empty>}</main>
+  const [query,setQuery]=useState('')
+  const [tab,setTab]=useState('all')
+  const term=normalize(query.trim().replace(/^\./,''))
+  const groups=Object.entries(categories).map(([key,category])=>({
+    key,
+    label:category.label,
+    Icon:categoryIcons[key],
+    inputs:Object.entries(matrix[key]||{}).filter(([,outputs])=>outputs.length).sort(([a],[b])=>a.localeCompare(b))
+  })).filter(group=>group.inputs.length)
+  const total=groups.reduce((count,group)=>count+group.inputs.length,0)
+  const filters=[{key:'all',label:'All formats',Icon:LayoutGrid,count:total},...groups.map(group=>({...group,count:group.inputs.length}))]
+  const selected=filters.find(filter=>filter.key===tab)||filters[0]
+  const results=groups.filter(group=>selected.key==='all'||group.key===selected.key).map(group=>({
+    ...group,inputs:group.inputs.filter(([ext,outputs])=>!term||group.label.toLowerCase().includes(term)||[ext,...outputs].some(format=>format.includes(term)))
+  })).filter(group=>group.inputs.length)
+  const resultCount=results.reduce((count,group)=>count+group.inputs.length,0)
+  return <main className="page subpage formats-page">
+    <Crumbs items={[[ 'Supported formats' ]]}/>
+    <div className="formats-intro">
+      <div>
+        <h1>Supported formats</h1>
+        <p>Explore compatible file types and choose an output to start converting.</p>
+      </div>
+      <SearchBox label="Search formats" value={query} onChange={setQuery}/>
+    </div>
+    <div className="formats-layout">
+      <aside className="formats-sidebar">
+        <h2>Categories</h2>
+        <div className="formats-filters" role="group" aria-label="Filter by category">
+          {filters.map(({key,label,Icon,count})=><button key={key} type="button" aria-pressed={selected.key===key} onClick={()=>setTab(key)}>
+            <Icon size={17} aria-hidden="true"/><span>{label}</span><small>{count}</small>
+          </button>)}
+        </div>
+      </aside>
+      <div className="formats-results">
+        <div className="formats-results-heading">
+          <h2>{selected.label}</h2>
+          <span role="status">{resultCount} {resultCount===1?'input format':'input formats'}</span>
+        </div>
+        {results.length?results.map(({key,label,Icon,inputs})=><section className="format-group" key={key} aria-label={label}>
+          <div className="format-group-heading">
+            <span className={'format-group-icon tone-'+key}><Icon size={19} aria-hidden="true"/></span>
+            <h3>{label}</h3>
+            <Link className="text-action" to={'/tools/'+key}>Open {key==='pdf'?'tools':'converter'} <ArrowRight size={15}/></Link>
+          </div>
+          <div className="format-list">
+            {inputs.map(([ext,outputs])=><article className="format-catalog-row" key={ext}>
+              <div className="format-origin"><span className={'format-origin-icon tone-'+key}><Icon size={17} aria-hidden="true"/></span><strong>{formatLabel(ext)}</strong></div>
+              <ArrowRight size={16} className="format-catalog-arrow" aria-hidden="true"/>
+              <div className="format-destinations" role="group" aria-label={'Available outputs for '+formatLabel(ext)}>
+                {outputs.map(out=>out!==ext?<Link key={out} className={term&&out.includes(term)?'format-match':''} to={'/'+ext+'-to-'+out} aria-label={formatLabel(ext)+' to '+formatLabel(out)}>{formatLabel(out)}</Link>:<span key={out} title="Same format">{formatLabel(out)}</span>)}
+              </div>
+            </article>)}
+          </div>
+        </section>):<Empty icon={Search} title="No matching formats">Try another format or category.</Empty>}
+      </div>
+    </div>
+  </main>
 }
 export function HistoryPage(){
-  const [items,setItems]=useState(historyItems),[query,setQuery]=useState(''),[clear,setClear]=useState(false)
+  const [items,setItems]=useState(historyItems)
+  const [query,setQuery]=useState('')
+  const [clear,setClear]=useState(false)
+  const [page,setPage]=useState(1)
+  const [preview,setPreview]=useState(null)
+  useEffect(()=>{
+    const refresh=()=>setItems(historyItems())
+    window.addEventListener(historyChanged,refresh)
+    window.addEventListener('storage',refresh)
+    return()=>{
+      window.removeEventListener(historyChanged,refresh)
+      window.removeEventListener('storage',refresh)
+    }
+  },[])
+  const pageSize=12
   const rows=items.filter(item=>(item.source+' '+item.filename).toLowerCase().includes(query.trim().toLowerCase()))
-  return <main className="page subpage"><Crumbs items={[[ 'History' ]]}/><PageIntro title="Conversion history" description="Recent exports from this browser."><button className="button" onClick={()=>setClear(true)} disabled={!items.length}><Trash2 size={16}/> Clear history</button></PageIntro>
-  {!!items.length&&<SearchBox label="Search history" value={query} onChange={setQuery}/>}
-  {rows.length?<div className="table-shell"><table><thead><tr><th>Output file</th><th>Source</th><th>Size</th><th>Converted</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td><strong>{row.filename}</strong></td><td>{row.source}</td><td>{asBytes(row.bytes)}</td><td>{new Date(row.time).toLocaleString()}</td></tr>)}</tbody></table></div>:<Empty icon={History} title={items.length?'No matching conversions':'No conversions yet'}>{items.length?'Try a different file name.':'Completed conversions will appear here.'}</Empty>}
-  {clear&&<Dialog title="Clear conversion history?" onClose={()=>setClear(false)}><p>Remove all conversion records stored in this browser.</p><div className="dialog-actions"><button className="button" onClick={()=>setClear(false)}>Cancel</button><button className="button primary" onClick={()=>{localStorage.removeItem('fileform-history');setItems([]);setClear(false)}}>Clear history</button></div></Dialog>}</main>
+  const pageCount=Math.max(1,Math.ceil(rows.length/pageSize))
+  const current=Math.min(page,pageCount)
+  const start=(current-1)*pageSize
+  const visible=rows.slice(start,start+pageSize)
+  return <main className="page subpage history-page">
+    <Crumbs items={[[ 'History' ]]}/>
+    <header className="history-intro">
+      <div><h1>Conversion history</h1><p>Browse your recent file exports from this browser.</p></div>
+      <button className="button history-clear" onClick={()=>setClear(true)} disabled={!items.length}><Trash2 size={16}/> Clear history</button>
+    </header>
+    <section className="history-panel" aria-label="Recent conversions">
+      <div className="history-toolbar">
+        <div className="history-toolbar-title"><h2>Recent conversions</h2><span>{items.length}</span></div>
+        <SearchBox label="Search history" value={query} onChange={value=>{setQuery(value);setPage(1)}}/>
+      </div>
+      {visible.length?<div className="history-list">
+        <table className="history-table">
+          <thead><tr><th scope="col">Output file</th><th scope="col">Conversion</th><th scope="col">Size</th><th scope="col">Converted</th></tr></thead>
+          <tbody>{visible.map(row=>{
+            const from=extension(row.source||'')
+            const to=extension(row.filename||'')
+            const timestamp=new Date(row.time)
+            const validDate=Number.isFinite(timestamp.getTime())
+            const category=categoryFor(to)||Object.keys(categories).find(key=>categories[key].outputs.includes(to))
+            return <tr key={row.id}>
+              <td className="history-file"><div className="history-file-info"><HistoryThumbnail row={row} category={category} onPreview={setPreview}/><div><strong title={row.filename}>{row.filename}</strong><small title={row.source}>{row.source}</small></div></div></td>
+              <td className="history-conversion"><div className="history-format-pair"><span>{formatLabel(from)}</span><ArrowRight size={14} aria-hidden="true"/><span>{formatLabel(to)}</span></div></td>
+              <td className="history-size">{asBytes(row.bytes)}</td>
+              <td className="history-date">{validDate?<time dateTime={timestamp.toISOString()}><span>{timestamp.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span><small>{timestamp.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</small></time>:<span>Unknown date</span>}</td>
+            </tr>
+          })}</tbody>
+        </table>
+        <div className="history-pagination"><span role="status">Showing {start+1}–{Math.min(start+pageSize,rows.length)} of {rows.length}</span>
+          <nav aria-label="History pagination">
+            <button type="button" className="button" aria-label="Previous page" disabled={current===1} onClick={()=>setPage(current-1)}><ChevronLeft size={16}/></button>
+            <span>Page {current} of {pageCount}</span>
+            <button type="button" className="button" aria-label="Next page" disabled={current===pageCount} onClick={()=>setPage(current+1)}><ChevronRight size={16}/></button>
+          </nav>
+        </div>
+      </div>:<div className="history-empty"><Empty icon={History} title={items.length?'No matching conversions':'No conversions yet'}>{items.length?'Try a different file name or format.':'Completed conversions will appear here.'}</Empty>{!items.length&&<Link className="button primary" to="/">Convert files <ArrowRight size={16}/></Link>}</div>}
+    </section>
+    {preview&&<Dialog title={preview.filename} onClose={()=>setPreview(null)}><div className="history-preview"><img src={preview.thumbnail} alt={'Saved preview of '+preview.filename}/></div><p className="muted">Saved image preview</p></Dialog>}
+    {clear&&<Dialog title="Clear conversion history?" onClose={()=>setClear(false)}><p>Remove all conversion records and saved previews from this browser.</p><div className="dialog-actions"><button className="button" onClick={()=>setClear(false)}>Cancel</button><button className="button primary" onClick={()=>{localStorage.removeItem('fileform-history');setItems([]);setPage(1);setQuery('');setClear(false)}}>Clear history</button></div></Dialog>}
+  </main>
+}
+function HistoryThumbnail({row,category,onPreview}){
+  const [failed,setFailed]=useState(false)
+  const available=typeof row.thumbnail==='string'&&/^data:image\/(webp|png|jpeg);base64,/.test(row.thumbnail)
+  if(!available||failed)return <FileType name={row.filename} category={category}/>
+  return <button type="button" className="history-thumbnail" title="Open saved image preview" aria-label={'Preview '+row.filename} onClick={()=>onPreview(row)}>
+    <img src={row.thumbnail} alt="" onError={()=>setFailed(true)}/>
+  </button>
 }
 export function SettingsPage({theme,setTheme}){
   return <main className="page subpage narrow"><Crumbs items={[[ 'Settings' ]]}/><PageIntro title="Settings" description="Preferences for this browser."/><div className="settings-panel"><div><h2>Appearance</h2><p>Choose how Fileform appears on this device.</p></div><div className="segment"><button aria-pressed={theme==='light'} className={theme==='light'?'active':''} onClick={()=>setTheme('light')}><Sun size={15}/> Light</button><button aria-pressed={theme==='dark'} className={theme==='dark'?'active':''} onClick={()=>setTheme('dark')}><Moon size={15}/> Dark</button></div></div><div className="settings-panel"><div><h2>File history</h2><p>View or clear the conversion records saved on this device.</p></div><Link className="button" to="/history">View history</Link></div><div className="settings-panel"><div><h2>Developer access</h2><p>API reference and administrator dashboard.</p></div><div className="filter-bar"><Link className="button" to="/api-docs">API docs</Link><Link className="button" to="/admin">Admin</Link></div></div></main>
 }
 export function InfoPage({kind}){
-  const titles={help:'Help center',faq:'Frequently asked questions',privacy:'Privacy',terms:'Terms of use',about:'About Fileform',contact:'Contact'}
+  const titles={faq:'Frequently asked questions',terms:'Terms of use'}
   return <main className="page subpage narrow"><Crumbs items={[[titles[kind]]]}/><PageIntro title={titles[kind]}/>
-  {['help','faq'].includes(kind)?<><div className="faq">{faq.map(([question,answer])=><details key={question}><summary>{question}<ChevronRight size={17}/></summary><p>{answer}</p></details>)}</div><div className="settings-panel"><div><h2>Technical reference</h2><p>Read the format catalog or API reference for engine details.</p></div><Link className="button" to="/formats">Supported formats</Link></div><nav className="related-links" aria-label="More information"><Link to="/faq">FAQ</Link><Link to="/about">About</Link><Link to="/contact">Contact</Link><Link to="/terms">Terms of use</Link></nav></>:<div className="prose-panel">
-  {kind==='privacy'&&<><h2>Local processing</h2><p>Compatible Image Studio previews and exports run in your browser. Local history stores file names, sizes, and conversion times.</p><h2>Server processing</h2><p>Server conversions store uploads and outputs temporarily to complete the requested job. The site requests deletion after retrieving the result. Completed API jobs expire after 15 minutes. Job tokens authorize result access and deletion.</p><h2>Browser preferences</h2><p>The theme selection persists in local storage. Use History to clear conversion records.</p></>}
-  {kind==='terms'&&<><h2>File permissions</h2><p>Submit files that you are authorized to process. Review the result before relying on it in a workflow.</p><h2>Service limits</h2><p>Available formats, file limits, and storage depend on the installation. Keep a local copy of your originals and save outputs while they are available.</p></>}
-  {kind==='about'&&<><h2>File conversion and editing</h2><p>Fileform combines a multi-format conversion queue, PDF tools, and a browser-based Image Studio.</p><Link className="text-action" to="/tools">Explore tools <ArrowRight size={16}/></Link></>}
-  {kind==='contact'&&<><h2>Contact the site operator</h2><p>Use the support channel provided by whoever hosts this installation. Include the conversion type, browser, and exact error message so they can investigate.</p><Link className="text-action" to="/help">Open help center <ArrowRight size={16}/></Link></>}
+  {kind==='faq'?<><div className="faq">{faq.map(([question,answer])=><details key={question}><summary>{question}<ChevronRight size={17}/></summary><p>{answer}</p></details>)}</div><div className="settings-panel"><div><h2>Technical reference</h2><p>Read the format catalog or API reference for engine details.</p></div><Link className="button" to="/formats">Supported formats</Link></div><nav className="related-links" aria-label="More information"><a href={externalPages['/about']}>About</a><a href={externalPages['/support']}>Help &amp; support</a><Link to="/terms">Terms of use</Link></nav></>:<div className="prose-panel">
+  <h2>File permissions</h2><p>Submit files that you are authorized to process. Review the result before relying on it in a workflow.</p><h2>Service limits</h2><p>Available formats, file limits, and storage depend on the installation. Keep a local copy of your originals and save outputs while they are available.</p>
   </div>}</main>
 }
 const apiEndpoints=[
@@ -105,11 +243,94 @@ export function ApiDocs(){
   }
   async function tryRequest(){
     setLoading(true);setProbe(null)
-    try{const response=await fetch('/api/capabilities');const data=await response.json();setProbe(JSON.stringify(data,null,2))}catch{setProbe('Could not load the format matrix.')}finally{setLoading(false)}
+    try{
+      const response=await fetch('/api/capabilities')
+      const data=await response.json()
+      setProbe({status:response.status,body:JSON.stringify(data,null,2)})
+    }catch{setProbe({status:null,body:'Could not load the format matrix.'})}
+    finally{setLoading(false)}
   }
-  return <main className="page subpage"><Crumbs items={[[ 'API documentation' ]]}/><PageIntro title="Conversion API" description="Submit jobs, check status, and retrieve results over HTTP."/><div className="docs-layout"><details className="docs-nav" open={window.innerWidth>600}><summary>Reference</summary><nav aria-label="API sections">{apiEndpoints.map(({id,title})=><a key={id} href={'#'+id}>{title}</a>)}<a href="#errors">Errors and limits</a><Link to="/developer">Developer dashboard</Link></nav></details><div className="docs-content"><section className="doc-section"><h2>Authentication</h2><p>Send a configured key as <code>Authorization: Bearer $KEY</code>. For job endpoints, include <code>X-Job-Token</code> using the token returned by the create request.</p><div className="code-card"><div className="code-head"><Select label="Code language" options={Object.keys(snippets).map(x=>[x,x])} value={lang} onChange={setLang}/><button className="icon-btn small" title="Copy example" aria-label="Copy example" onClick={()=>copy('example',snippets[lang])}>{copied==='example'?<Check size={16}/>:<Clipboard size={16}/>}</button></div><pre tabIndex="0" aria-label={lang+' authentication example'}>{snippets[lang]}</pre></div></section>
-  {apiEndpoints.map(item=><section className="doc-section" id={item.id} key={item.id}><h2>{item.title}</h2><p>{item.desc}</p><div className="endpoint"><strong>{item.method}</strong><code>{item.path}</code></div>{item.fields&&<div className="table-shell"><table><thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead><tbody>{item.fields.map(([key,type,detail])=><tr key={key}><td><code>{key}</code></td><td>{type}</td><td>{detail}</td></tr>)}</tbody></table></div>}<div className="code-card"><div className="code-head"><span>Request</span><button className="icon-btn small" aria-label={'Copy '+item.title+' request'} onClick={()=>copy(item.id,item.sample)}>{copied===item.id?<Check size={16}/>:<Clipboard size={16}/>}</button></div><pre tabIndex="0" aria-label={item.title+' request example'}>{item.sample}</pre></div>{item.id==='capabilities'&&<><button className="button small" onClick={tryRequest} disabled={loading}>{loading?'Loading…':'Try request'}</button>{probe&&<pre className="code-response" tabIndex="0" aria-label="Capabilities response">{probe}</pre>}</>}</section>)}
-  {copied==='failed'&&<Alert onClose={()=>setCopied('')}>Clipboard access unavailable.</Alert>}<section className="doc-section" id="errors"><h2>Errors and limits</h2><p>Errors return a JSON object with an <code>error</code> string. The API uses 401 for missing or invalid credentials, 404 for unavailable jobs, 413 for large uploads, 422 for incompatible conversions, 429 for rate limits, and 503 when the queue is full.</p><p>Submit at most 40 MB per request. Completed results are eligible for cleanup 15 minutes after the job was created.</p></section></div></div></main>
+  const baseUrl=window.location.origin
+  const errors=[
+    ['401','Unauthorized','Missing or invalid API credentials.'],
+    ['404','Not found','The job is unavailable or has expired.'],
+    ['413','Payload too large','The upload exceeds the allowed size.'],
+    ['422','Unprocessable content','The requested conversion is incompatible.'],
+    ['429','Too many requests','The client reached the rate limit.'],
+    ['503','Service unavailable','The conversion queue is busy.']
+  ]
+  function copyButton(id,text,label){
+    return <button className="api-copy" type="button" aria-label={label} onClick={()=>copy(id,text)}>
+      {copied===id?<Check size={15}/>:<Clipboard size={15}/>}<span>{copied===id?'Copied':'Copy'}</span>
+    </button>
+  }
+  return <main className="page subpage api-page">
+    <Crumbs items={[[ 'API documentation' ]]}/>
+    <header className="api-intro">
+      <div><h1>Conversion API</h1><p>Submit conversion jobs, monitor their progress, and download results through the Fileform REST API.</p></div>
+      <Link className="button" to="/developer"><Code2 size={17}/> Developer dashboard <ArrowRight size={15}/></Link>
+    </header>
+    <div className="api-base">
+      <span>Base URL</span><code>{baseUrl}</code>{copyButton('base',baseUrl,'Copy base URL')}
+    </div>
+    <div className="docs-layout">
+      <details className="docs-nav" open={window.innerWidth>750}>
+        <summary>API reference</summary>
+        <nav aria-label="API sections">
+          <strong>Getting started</strong><a href="#authentication">Authentication</a>
+          <strong>Endpoints</strong>
+          {apiEndpoints.map(({id,title,method})=><a key={id} href={'#'+id}><span className={'api-nav-method method-'+method.toLowerCase()}>{method}</span><span>{title}</span></a>)}
+          <strong>Reference</strong><a href="#errors">Errors and limits</a>
+        </nav>
+      </details>
+      <div className="docs-content">
+        {copied==='failed'&&<Alert onClose={()=>setCopied('')}>Clipboard access unavailable.</Alert>}
+        <section className="doc-section" id="authentication">
+          <div className="api-section-copy">
+            <h2>Authentication</h2>
+            <p>Use the base URL as <code>BASE</code> and your configured API key as <code>KEY</code> in the examples. Send the key in the Authorization header and include the job token when accessing an existing job.</p>
+            <div className="api-headers">
+              <div><strong>Authorization</strong><code>Bearer $KEY</code></div>
+              <div><strong>X-Job-Token</strong><code>$TOKEN</code></div>
+            </div>
+            <Link className="text-action" to="/developer">Manage API access <ArrowRight size={15}/></Link>
+          </div>
+          <div className="code-card api-code-card">
+            <div className="code-head">
+              <div className="api-languages" role="group" aria-label="Code language">
+                {Object.keys(snippets).map(language=><button key={language} type="button" aria-pressed={lang===language} onClick={()=>setLang(language)}>{language}</button>)}
+              </div>
+              {copyButton('example',snippets[lang],'Copy example')}
+            </div>
+            <pre tabIndex="0" aria-label={lang+' authentication example'}><code>{snippets[lang]}</code></pre>
+          </div>
+        </section>
+        {apiEndpoints.map(item=><section className="doc-section" id={item.id} key={item.id}>
+          <div className="api-section-copy">
+            <div className="endpoint"><strong className={'method-'+item.method.toLowerCase()}>{item.method}</strong><code>{item.path}</code></div>
+            <h2>{item.title}</h2><p>{item.desc}</p>
+            {item.fields&&<><h3>Request body</h3><div className="api-field-list">{item.fields.map(([key,type,detail])=><div key={key}><div><code>{key}</code><span>{type}</span></div><p>{detail}</p></div>)}</div></>}
+            {item.id==='capabilities'&&<button className="button api-try" onClick={tryRequest} disabled={loading}>{loading?'Loading…':'Try request'} <ArrowRight size={15}/></button>}
+          </div>
+          <div className="api-example">
+            <div className="code-card api-code-card">
+              <div className="code-head"><span>Request · cURL</span>{copyButton(item.id,item.sample,'Copy '+item.title+' request')}</div>
+              <pre tabIndex="0" aria-label={item.title+' request example'}><code>{item.sample}</code></pre>
+            </div>
+            {item.id==='capabilities'&&probe&&<div className="code-card api-code-card">
+              <div className="code-head"><span>Response {probe.status&&'· '+probe.status}</span>{copyButton('response',probe.body,'Copy capabilities response')}</div>
+              <pre className="code-response" tabIndex="0" aria-label="Capabilities response"><code>{probe.body}</code></pre>
+            </div>}
+          </div>
+        </section>)}
+        <section className="doc-section api-errors" id="errors">
+          <h2>Errors and limits</h2>
+          <p>Errors return a JSON object containing an <code>error</code> string. Upload up to 40 MB per request. Completed jobs are eligible for cleanup 15 minutes after creation.</p>
+          <div className="api-error-list">{errors.map(([status,label,description])=><div key={status}><code>{status}</code><strong>{label}</strong><p>{description}</p></div>)}</div>
+        </section>
+      </div>
+    </div>
+  </main>
 }
 export function Admin({developer=false}){
   const [token,setToken]=useState(''),[credential,setCredential]=useState(''),[data,setData]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[timeRange,setTimeRange]=useState('all')

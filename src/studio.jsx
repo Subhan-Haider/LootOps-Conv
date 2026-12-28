@@ -163,7 +163,7 @@ export default function Studio(){
           result=await runJob({files:[file],category:'image',output:opt.format,options:optForServer(opt),name:item.name||'image',signal,onUpdate:()=>{}})
         }else result={blob:await encodeLocal(target,opt),filename:(item.name||'image').replace(/[\\/:]/g,'_')+'.'+opt.format}
         if(signal.aborted)break
-        exported.push(result);remember({...result,file:item.file})
+        exported.push(result);await remember({...result,file:item.file})
       }catch(err){if(!signal.aborted)setError('Could not export '+item.file.name+'. '+err.message)}
     }
     try{
