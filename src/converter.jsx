@@ -150,19 +150,30 @@ function ConversionSettings({kinds,options,set}){
   return <>{kinds.has('image')&&<><Slider label="Image quality" min={1} value={options.quality} onChange={value=>set('quality',value)}/><div className="input-grid"><Numeric label="Maximum width" value={options.width} onChange={value=>set('width',value)} min={1} max={8192} unit="px"/><Numeric label="Maximum height" value={options.height} onChange={value=>set('height',value)} min={1} max={8192} unit="px"/></div><CheckBox label="Lossless WebP" checked={options.lossless} onChange={value=>set('lossless',value)}/><CheckBox label="Keep image metadata" checked={options.metadata} onChange={value=>set('metadata',value)}/></>}{(kinds.has('video')||kinds.has('audio'))&&<div className="input-grid"><Numeric label="Start time" value={options.start} onChange={value=>set('start',value)} unit="s"/><Numeric label="Duration" value={options.duration} onChange={value=>set('duration',value)} unit="s"/>{kinds.has('video')&&<><Numeric label="Maximum height" min={144} max={2160} value={options.height} onChange={value=>set('height',value)} unit="px"/><Numeric label="Frame rate" min={1} max={60} value={options.fps} onChange={value=>set('fps',value)} unit="fps"/><Numeric label="Compression (CRF)" min={15} max={38} value={options.crf} onChange={value=>set('crf',value)}/></>}<Numeric label="Audio bitrate" min={32} max={320} value={options.bitrate} onChange={value=>set('bitrate',value)} unit="kbps"/><Numeric label="Sample rate" min={8000} max={48000} value={options.sampleRate} onChange={value=>set('sampleRate',value)} unit="Hz"/><Numeric label="Volume" min={0} max={300} value={options.volume} onChange={value=>set('volume',value)} unit="%"/></div>}</>
 }
 const shortcuts=[
-  ['/tools/pdf','PDF tools',FileText],
-  ['/batch','Batch conversion',FileArchive],
-  ['/formats','Supported formats',ArrowLeftRight]
+  ['/tools/pdf','PDF tools','Merge, split, and organize pages.',FileText],
+  ['/batch','Batch converter','Convert multiple files at once.',FileArchive],
+  ['/formats','Supported formats','See what you can convert.',ArrowLeftRight]
 ]
 export function Home({matrix}){
-  return <main className="page home">
-    <div className="home-intro">
-      <h1>File converter</h1>
-      <p>Convert images, documents, video, and audio.</p>
-    </div>
-    <Converter matrix={matrix} home/>
-    <nav className="home-shortcuts" aria-label="More conversion tools">
-      {shortcuts.map(([to,label,Icon])=><Link to={to} key={to}><Icon size={15}/>{label}</Link>)}
-    </nav>
+  return <main className="home">
+    <section className="home-hero" aria-labelledby="home-title">
+      <div className="page home-workspace">
+        <div className="home-intro">
+          <h1 id="home-title">Files in the <span>right format.</span></h1>
+          <p>Convert images, documents, video, and audio.</p>
+        </div>
+        <Converter matrix={matrix} home/>
+      </div>
+    </section>
+    <section className="page home-tools" aria-labelledby="home-tools-title">
+      <h2 id="home-tools-title">More file tools</h2>
+      <div className="home-shortcuts">
+        {shortcuts.map(([to,label,description,Icon])=><Link to={to} key={to}>
+          <span className="home-shortcut-icon"><Icon size={18} aria-hidden="true"/></span>
+          <span><strong>{label}</strong><small>{description}</small></span>
+          <ArrowRight className="home-shortcut-arrow" size={16} aria-hidden="true"/>
+        </Link>)}
+      </div>
+    </section>
   </main>
 }
