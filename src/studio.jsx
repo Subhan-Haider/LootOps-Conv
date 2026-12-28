@@ -1,11 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowDownToLine, ArrowLeft, ArrowLeftRight, Crop, Download, FlipHorizontal2, FlipVertical2, Image, Layers3, Lock, Maximize, Minus, Plus, Redo2, RotateCcw, Scan, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Stamp, Undo2, Unlock, X } from 'lucide-react'
 import { asBytes, browserInput, extension } from '../shared/catalog.js'
-import { Alert, Check, Field, Numeric, Picker, Section, Select, Slider } from './ui.jsx'
-import { remember, runJob, saveFile, saveZip } from './client.js'
+import { Alert, Check, Dialog, Field, Numeric, Picker, Section, Select, Slider } from './ui.jsx'
+import { remember, saveFile, saveZip } from './client.js'
 import { passToVisualEditor } from './visual-source.js'
 import { adjustmentFields, blankMark, canvasBlob, defaults, dimensions, encodeLocal, presets, renderImage, serverExport, sizes, units } from './image-engine.js'
+import { cloneLayers, imageKinds, makeLayer, normalizeAngle, paintVisualLayers, readVisualImage, textKinds, uid } from './visual-model.js'
+import { projectStudioLayers, reorderStudioLayers, storeStudioLayer } from './studio-objects.js'
+import { studioLayerAssets, studioMarkGraphic } from './studio-watermark.js'
+import { StudioLayers, StudioObjectToolbar } from './studio-object-controls.jsx'
+
+const VisualCanvas=lazy(()=>import('./visual-canvas.jsx'))
+const fitView={zoom:1,panX:0,panY:0}
+const noLayers=[]
+const insertOptions=[['','Add object'],['image','Image'],['text','Text'],['watermark','Watermark'],['signature','Typed signature'],['draw-signature','Draw signature'],['rectangle','Rectangle'],['circle','Ellipse'],['arrow','Arrow'],['star','Star sticker'],['check','Check sticker']]
 
 const outputOptions=['webp','jpg','png','avif','pdf','ico','bmp','tiff','gif']
 const imageMime='image/*'
@@ -23,13 +32,30 @@ function loadImage(url){
 export default function Studio(){
   const [params]=useSearchParams(), navigate=useNavigate()
   const [entries,setEntries]=useState([]),[active,setActive]=useState(''),[error,setError]=useState('')
-  const [busy,setBusy]=useState(false),[adding,setAdding]=useState(false),[view,setView]=useState('preview'),[split,setSplit]=useState(50),[zoom,setZoom]=useState(100),[moving,setMoving]=useState(null)
-  const [rendered,setRendered]=useState(null),[ready,setReady]=useState(false),[status,setStatus]=useState('')
-  const stage=useRef(null), pane=useRef(null), canvasRef=useRef(null), controller=useRef(null), urls=useRef([]), auto=useRef(false)
+  const [busy,setBusy]=useState(false),[adding,setAdding]=useState(false),[view,setView]=useState('preview'),[split,setSplit]=useState(50),[canvasView,setCanvasView]=useState(fitView)
+  const [rendered,setRendered]=useState(null),[measurement,setMeasurement]=useState(null),[status,setStatus]=useState('')
+  const [selection,setSelection]=useState([]),[tool,setTool]=useState('select'),[inspector,setInspector]=useState('settings')
+  const [grid,setGrid]=useState(false),[rulers,setRulers]=useState(false),[snap,setSnap]=useState(true)
+  const [crop,setCrop]=useState(false),[editingText,setEditingText]=useState(null)
+  const pane=useRef(null), canvasRef=useRef(null), controller=useRef(null), urls=useRef([]), auto=useRef(false)
+  const objectInput=useRef(null), viewport=useRef(null), imported=useRef(new Map())
   const selected=entries.find(item=>item.id===active)||entries[0]
   const s=selected?.settings||defaults
+  const storedLayers=s.layers||noLayers
+  const backgroundKey=JSON.stringify({...s,layers:undefined,marks:undefined})
+  const viewDims=rendered?.source===selected?.id&&rendered?.key===backgroundKey?rendered:null
+  const page=useMemo(()=>viewDims?{
+    id:viewDims.source,width:viewDims.width,height:viewDims.height,
+    layers:projectStudioLayers(storedLayers,viewDims.width,viewDims.height)
+  }:null,[viewDims,storedLayers])
+  const assets=useMemo(()=>studioLayerAssets(storedLayers,imported.current),[storedLayers])
+  const picked=page?.layers.filter(layer=>selection.includes(layer.id))||[]
+  const ready=!!viewDims
+  const zoom=Math.round(canvasView.zoom*100)
+  const outputBytes=measurement?.page===page?measurement.bytes:null
   const markBusy=busy||adding
-  useEffect(()=>()=>{urls.current.forEach(url=>URL.revokeObjectURL(url));controller.current?.abort()},[])
+  useEffect(()=>()=>{urls.current.forEach(url=>URL.revokeObjectURL(url));for(const image of imported.current.values())image.close();controller.current?.abort()},[])
+  useEffect(()=>{setSelection([]);setCrop(false);setCanvasView(fitView);setTool('select')},[selected?.id])
   async function add(files){
     if(!files.length)return
     setAdding(true);setError('')
@@ -198,10 +224,10 @@ export default function Studio(){
   const ratio=viewDims?viewDims.width/viewDims.height:1.5
   const fitW=Math.max(100,Math.min(previewSize.width-44,(previewSize.height-60)*ratio,viewDims?.width||1440))
   const stageWidth=fitW*zoom/100
-  return <main className={'studio-page'+(!selected?' studio-intro-page':'')}><div className="studio-top"><div><Link to="/" className="icon-btn" title="Back to converter" aria-label="Back to converter"><ArrowLeft size={19}/></Link><div className="studio-title"><h1>Image Studio</h1>{!selected&&<p>Resize, adjust, and export images.</p>}</div>{selected&&<span className="studio-filename">{selected.file.name}</span>}</div><div className="studio-history"><button className="icon-btn" disabled={!selected?.past.length||busy} title="Undo" aria-label="Undo" onClick={()=>undo()}><Undo2 size={18}/></button><button className="icon-btn" disabled={!selected?.future.length||busy} title="Redo" aria-label="Redo" onClick={()=>undo(true)}><Redo2 size={18}/></button><span className="toolbar-divider"/><button className="button small studio-visual-link" aria-label="Visual editor for current image" title="Edit on visual canvas" disabled={!selected||busy} onClick={openVisual}><Layers3 size={15}/><span>Visual editor</span></button><button className="button small studio-reset" aria-label="Reset edits" title="Reset edits" disabled={!selected||busy} onClick={()=>{change(defaults);setError('');setZoom(100)}}><RotateCcw size={15}/><span>Reset</span></button></div></div>
+  return <main className={'studio-page'+(!selected?' studio-intro-page':'')}><div className="studio-top"><div><Link to="/" className="icon-btn" title="Back to converter" aria-label="Back to converter"><ArrowLeft size={19}/></Link><div className="studio-title"><h1>Image Studio</h1>{selected?<span className="studio-filename" title={selected.file.name}>{selected.file.name}</span>:<p>Resize, adjust, and export images.</p>}</div></div><div className="studio-history"><div className="studio-undo-group"><button className="icon-btn" disabled={!selected?.past.length||busy} title="Undo" aria-label="Undo" onClick={()=>undo()}><Undo2 size={18}/></button><button className="icon-btn" disabled={!selected?.future.length||busy} title="Redo" aria-label="Redo" onClick={()=>undo(true)}><Redo2 size={18}/></button></div><button className="button small studio-visual-link" aria-label="Visual editor for current image" title="Edit on visual canvas" disabled={!selected||busy} onClick={openVisual}><Layers3 size={15}/><span>Visual editor</span></button><button className="button small studio-reset" aria-label="Reset edits" title="Reset edits" disabled={!selected||busy} onClick={()=>{change(defaults);setError('');setZoom(100)}}><RotateCcw size={15}/><span>Reset</span></button></div></div>
   {error&&<div className="studio-alert"><Alert onClose={()=>setError('')}>{error}</Alert></div>}
   <div className={'studio-grid'+(!selected?' studio-grid-empty':'')}>
-    <aside className="file-rail" aria-label="Image files"><div className="rail-head"><strong>Files</strong><span>{entries.length}</span></div><div className="rail-list">{entries.map(item=><div key={item.id} className={'rail-row'+(selected?.id===item.id?' active':'')}><button className="rail-file" title={item.file.name} onClick={()=>{setActive(item.id);setMoving(null)}}><img src={item.url} alt=""/><span><strong>{item.file.name}</strong><small>{asBytes(item.file.size)}</small></span></button><button className="icon-btn rail-remove" aria-label={'Remove '+item.file.name} disabled={busy} onClick={()=>{setMoving(null);URL.revokeObjectURL(item.url);setEntries(current=>current.filter(entry=>entry.id!==item.id))}}><X size={14}/></button></div>)}</div><Picker onFiles={files=>!markBusy&&add(files)} accept={imageMime} compact>{open=><button className="button small" disabled={markBusy} onClick={open}><Plus size={16}/> Add images</button>}</Picker>{entries.length>1&&<button className="button small apply-all" onClick={applyAll} disabled={busy}><Layers3 size={15}/> Apply to all</button>}</aside>
+    <aside className="file-rail" aria-label="Image files"><div className="rail-head"><strong>Files</strong><span>{entries.length}</span></div><Picker onFiles={files=>!markBusy&&add(files)} accept={imageMime} compact>{open=><button className="button small" disabled={markBusy} onClick={open}><Plus size={16}/> Add images</button>}</Picker><div className="rail-list">{entries.map(item=><div key={item.id} className={'rail-row'+(selected?.id===item.id?' active':'')}><button className="rail-file" title={item.file.name} aria-pressed={selected?.id===item.id} onClick={()=>{setActive(item.id);setMoving(null)}}><img src={item.url} alt=""/><span><strong>{item.file.name}</strong><small>{asBytes(item.file.size)}</small></span></button><button className="icon-btn rail-remove" aria-label={'Remove '+item.file.name} disabled={busy} onClick={()=>{setMoving(null);URL.revokeObjectURL(item.url);setEntries(current=>current.filter(entry=>entry.id!==item.id))}}><X size={14}/></button></div>)}</div>{entries.length>1&&<button className="button small apply-all" onClick={applyAll} disabled={busy}><Layers3 size={15}/> Apply to all</button>}</aside>
     <section className="preview-column" aria-label="Image preview"><div className="preview-bar"><div className="segment" aria-label="Preview mode">{[['preview','Edited'],['original','Original'],['compare','Compare']].map(([key,label])=><button className={view===key?'active':''} aria-pressed={view===key} disabled={!selected} key={key} onClick={()=>setView(key)}>{key==='compare'&&<ArrowLeftRight size={14}/>} {label}</button>)}</div>{selected&&<span className="render-label" aria-live="polite">{ready?'Preview ready':'Rendering…'}</span>}</div>
     <div className={'preview-stage'+(selected?' image-loaded':'')} ref={pane}>
       {selected?<div className="stage-scroller"><div ref={stage} className={'preview-frame'+(moving!=null?' positioning':'')} style={{width:stageWidth,height:stageWidth/ratio}} onPointerDown={position}>

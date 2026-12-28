@@ -81,9 +81,20 @@ export function starPoints(w,h,offset=0){
 export function paintVisualElement(ctx,layer,pageNumber,assets){
   const {kind,w,h,fill,stroke}=layer, sw=Math.min(layer.strokeWidth||0,h/2,w/2), inset=stroke?sw/2:0
   ctx.save()
+  if(layer.flipX||layer.flipY){
+    ctx.translate(layer.flipX?w:0,layer.flipY?h:0)
+    ctx.scale(layer.flipX?-1:1,layer.flipY?-1:1)
+  }
   if(imageKinds.has(kind)){
     const image=assets.get(layer.src)
-    if(image)ctx.drawImage(image,0,0,w,h)
+    if(image){
+      if(layer.crop){
+        const width=image.naturalWidth||image.width, height=image.naturalHeight||image.height
+        const x=clamp(layer.crop.x,0,1-.001), y=clamp(layer.crop.y,0,1-.001)
+        const cropWidth=clamp(layer.crop.w,.001,1-x), cropHeight=clamp(layer.crop.h,.001,1-y)
+        ctx.drawImage(image,x*width,y*height,cropWidth*width,cropHeight*height,0,0,w,h)
+      }else ctx.drawImage(image,0,0,w,h)
+    }
     ctx.restore();return
   }
   if(textKinds.has(kind)){
@@ -165,17 +176,26 @@ export function alignLayers(layers,picked,page,mode){
 export function pickGroup(layers,layer){
   return !layer?.group?layer?[layer.id]:[]:layers.filter(item=>item.group===layer.group&&!item.hidden).map(item=>item.id)
 }
+export function paintVisualLayers(canvas,page,index,assets){
+  const ctx=canvas.getContext('2d')
+  for(const item of page.layers){
+    if(item.hidden||item.opacity<=0)continue
+    ctx.save()
+    ctx.translate(item.x,item.y)
+    ctx.rotate((item.angle||0)*Math.PI/180)
+    ctx.translate(-item.w/2,-item.h/2)
+    ctx.globalAlpha=item.opacity??1
+    ctx.globalCompositeOperation=item.blend||'source-over'
+    paintVisualElement(ctx,item,index,assets)
+    ctx.restore()
+  }
+  return canvas
+}
 export async function paintRaster(page,index,background,assets,format='png'){
   const canvas=makeCanvas(page.width,page.height),ctx=canvas.getContext('2d')
   if(format==='jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}
   if(background)ctx.drawImage(background,0,0,page.width,page.height)
-  for(const item of page.layers){
-    if(item.hidden||item.opacity<=0)continue
-    ctx.save();ctx.translate(item.x,item.y);ctx.rotate(item.angle*Math.PI/180);ctx.translate(-item.w/2,-item.h/2)
-    ctx.globalAlpha=item.opacity;ctx.globalCompositeOperation=item.blend
-    paintVisualElement(ctx,item,index,assets)
-    ctx.restore()
-  }
+  paintVisualLayers(canvas,page,index,assets)
   const blob=await new Promise((resolve,reject)=>canvas.toBlob(data=>data?.type==='image/'+format?resolve(data):reject(Error('The browser could not export this format.')),'image/'+format,.92))
   return blob
 }

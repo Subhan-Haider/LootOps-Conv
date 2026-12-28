@@ -68,7 +68,7 @@ function pixelAdjust(target,s){
   }
   ctx.putImageData(image,0,0)
 }
-function drawMark(ctx,mark,w,h){
+export function drawMark(ctx,mark,w,h){
   const size=Math.max(9,Math.min(w,h)*mark.size/100)
   const xs=mark.tile?[.2,.5,.8]:[limit(mark.x/100,mark.margin/100,1-mark.margin/100)]
   const ys=mark.tile?[.2,.5,.8]:[limit(mark.y/100,mark.margin/100,1-mark.margin/100)]
