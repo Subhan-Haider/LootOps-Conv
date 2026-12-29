@@ -638,9 +638,10 @@ export default function VisualCanvas({
         <Transformer ref={transformer}
           visible={activeTool==='select'&&!!transformable.length} listening={activeTool==='select'}
           keepRatio={transformable.length>1} enabledAnchors={ANCHORS} flipEnabled={false}
-          anchorSize={coarse?13:9} anchorCornerRadius={2} anchorStroke={colors.accent} anchorFill="#fff"
+          anchorSize={coarse?16:9} anchorCornerRadius={2} anchorStroke={colors.accent} anchorFill="#fff"
           borderStroke={colors.accent} borderStrokeWidth={1} anchorStrokeWidth={1.25}
-          rotateAnchorOffset={coarse?28:23} padding={0}
+          anchorStyleFunc={coarse?anchor=>anchor.hitStrokeWidth(16):undefined}
+          rotateAnchorOffset={coarse?34:23} padding={0}
           rotationSnaps={[0,45,90,135,180,225,270,315,360]} rotationSnapTolerance={4}
           boundBoxFunc={boundTransform} onTransformEnd={finishTransform}/>
         {marquee&&<Rect x={x+marquee.x*scale} y={y+marquee.y*scale} width={marquee.w*scale} height={marquee.h*scale}

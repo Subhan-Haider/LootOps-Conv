@@ -34,33 +34,60 @@ export default function FormatPicker({ label, formats, value, onChange, placehol
     : current?.formats || []
 
   function position() {
+    if (!trigger.current || !panel.current) return
     const anchor = trigger.current.getBoundingClientRect()
     const popup = panel.current
+    const viewport = window.visualViewport
+    const viewWidth = viewport?.width || window.innerWidth
+    const viewHeight = viewport?.height || window.innerHeight
+    const viewLeft = viewport?.offsetLeft || 0
+    const viewTop = viewport?.offsetTop || 0
+    const viewBottom = viewTop + viewHeight
     const gutter = 12
     const gap = 6
-    const below = window.innerHeight - anchor.bottom - gap - gutter
-    const above = anchor.top - gap - gutter
-    popup.style.maxHeight = Math.min(430, window.innerHeight - gutter * 2) + 'px'
+    const compact = matchMedia('(max-width: 650px), (pointer: coarse)').matches
+    if (compact) {
+      const width = Math.min(480, Math.max(0, viewWidth - gutter * 2))
+      popup.style.width = width + 'px'
+      popup.style.maxHeight = Math.max(0, Math.min(520, viewHeight - gutter * 2)) + 'px'
+      const height = popup.getBoundingClientRect().height
+      popup.style.left = viewLeft + (viewWidth - width) / 2 + 'px'
+      popup.style.top = Math.max(viewTop + gutter, viewBottom - height - gutter) + 'px'
+      return
+    }
+    popup.style.width = ''
+    const below = viewBottom - anchor.bottom - gap - gutter
+    const above = anchor.top - viewTop - gap - gutter
+    popup.style.maxHeight = Math.min(430, viewHeight - gutter * 2) + 'px'
     const desiredHeight = popup.getBoundingClientRect().height
     const placeBelow = below >= desiredHeight || below >= above
     const room = placeBelow ? below : above
-    popup.style.maxHeight = Math.min(430, Math.max(160, room)) + 'px'
+    popup.style.maxHeight = Math.min(430, Math.max(0, room, Math.min(160, viewHeight - gutter * 2))) + 'px'
     const { width, height } = popup.getBoundingClientRect()
-    const left = Math.max(gutter, Math.min(anchor.left, window.innerWidth - width - gutter))
+    const left = Math.max(viewLeft + gutter, Math.min(anchor.left, viewLeft + viewWidth - width - gutter))
     const top = placeBelow ? anchor.bottom + gap : anchor.top - height - gap
     popup.style.left = left + 'px'
-    popup.style.top = Math.max(gutter, Math.min(top, window.innerHeight - height - gutter)) + 'px'
+    popup.style.top = Math.max(viewTop + gutter, Math.min(top, viewBottom - height - gutter)) + 'px'
   }
 
   useEffect(() => {
     if (!open) return
     position()
-    search.current?.focus({ preventScroll: true })
+    const compact = matchMedia('(max-width: 650px), (pointer: coarse)').matches
+    if (compact) panel.current?.focus({ preventScroll: true })
+    else search.current?.focus({ preventScroll: true })
     window.addEventListener('resize', position)
     window.addEventListener('scroll', position, true)
+    window.visualViewport?.addEventListener('resize', position)
+    window.visualViewport?.addEventListener('scroll', position)
+    const observer = new ResizeObserver(position)
+    if (panel.current) observer.observe(panel.current)
     return () => {
       window.removeEventListener('resize', position)
       window.removeEventListener('scroll', position, true)
+      window.visualViewport?.removeEventListener('resize', position)
+      window.visualViewport?.removeEventListener('scroll', position)
+      observer.disconnect()
     }
   }, [open])
 
@@ -72,7 +99,7 @@ export default function FormatPicker({ label, formats, value, onChange, placehol
     onChange(format)
     panel.current.hidePopover()
     setOpen(false)
-    trigger.current.focus()
+    trigger.current.focus({ preventScroll: true })
   }
 
   function prepare() {
@@ -89,14 +116,14 @@ export default function FormatPicker({ label, formats, value, onChange, placehol
       <span>{display}</span>
       <ChevronDown size={15} aria-hidden="true"/>
     </button>
-    <div ref={panel} id={id} popover="auto" role="dialog" aria-label={label}
+    <div ref={panel} id={id} popover="auto" role="dialog" aria-label={label} tabIndex={-1}
       className="format-picker-panel" onToggle={event => setOpen(event.newState === 'open')}
       onKeyDown={event => {
         if (event.key === 'Escape') {
           event.preventDefault()
           panel.current.hidePopover()
           setOpen(false)
-          trigger.current.focus()
+          trigger.current.focus({ preventScroll: true })
         }
       }}>
       <label className="format-picker-search">

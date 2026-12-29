@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Circle, Copy, Eye, EyeOff, FileText, GripVertical, Image, Layers3, Lock, QrCode, Slash, Trash2, Type, Unlock } from 'lucide-react'
+import { ArrowDown, ArrowUp, Circle, Copy, Eye, EyeOff, FileText, GripVertical, Image, Layers3, Lock, MoreHorizontal, QrCode, Slash, Trash2, Type, Unlock } from 'lucide-react'
 import { Alert, Check as ControlCheck, Dialog, Field, Numeric, Select, Slider } from './ui.jsx'
 import { blendModes, clamp, fontOptions, labelByKind, round, textKinds } from './visual-model.js'
 import { sourcePdfAt } from './visual-source.js'
 
 const icons={text:Type,watermark:Type,signature:Type,'page-number':FileText,logo:Image,image:Image,qr:QrCode,barcode:QrCode,circle:Circle,arrow:Slash,line:Slash,drawing:Slash}
 
-export function LayerInspector({page,selection,onSelect,onPatch,onReorder,onAction,hasPdf,onApply,edit}){
+export function LayerInspector({page,selection,onSelect,onPatch,onReorder,onAction,onMenu,hasPdf,onApply,edit}){
   const [dragOver,setDragOver]=useState('')
   const dragged=useRef('')
   const picked=page.layers.filter(layer=>selection.includes(layer.id))
@@ -18,12 +18,13 @@ export function LayerInspector({page,selection,onSelect,onPatch,onReorder,onActi
       <button className="icon-btn small" title="Send backward" aria-label="Send backward" disabled={!selection.length} onClick={()=>onAction('backward')}><ArrowDown size={16}/></button>
       <button className="icon-btn small" title="Duplicate selection" aria-label="Duplicate selection" disabled={!selection.length} onClick={()=>onAction('duplicate')}><Copy size={15}/></button>
       <button className="icon-btn small" title="Delete selection" aria-label="Delete selection" disabled={!selection.length||picked.every(item=>item.locked)} onClick={()=>onAction('delete')}><Trash2 size={15}/></button>
+      <button className="icon-btn small" title="More layer actions" aria-label="More layer actions" disabled={!selection.length} onClick={event=>onMenu(event.currentTarget.getBoundingClientRect())}><MoreHorizontal size={18}/></button>
       <button className="text-action" disabled={picked.length<2&&!picked.some(item=>item.group)} onClick={()=>onAction(picked.length>1&&!picked.every(item=>item.group&&item.group===picked[0].group)?'group':'ungroup')}>{picked.length>1&&!picked.every(item=>item.group&&item.group===picked[0].group)?'Group':'Ungroup'}</button>
     </div>
     {page.layers.length?<div className="visual-layer-list" aria-label="Layer order">{[...page.layers].reverse().map(layer=>{
       const Icon=icons[layer.kind]||Layers3
       return <div className={'visual-layer-row'+(selection.includes(layer.id)?' current':'')+(dragOver===layer.id?' drop-target':'')} key={layer.id} draggable={!layer.locked} onDragStart={event=>{dragged.current=layer.id;event.dataTransfer.setData('application/x-fileform-layer',layer.id);event.dataTransfer.effectAllowed='move'}} onDragOver={event=>{if(dragged.current&&dragged.current!==layer.id){event.preventDefault();setDragOver(layer.id)}}} onDragEnd={()=>{dragged.current='';setDragOver('')}} onDrop={event=>{event.preventDefault();if(dragged.current&&layer.id!==dragged.current)onReorder(dragged.current,layer.id);dragged.current='';setDragOver('')}}>
-        <GripVertical size={13} className="visual-grip" aria-hidden="true"/><button className="visual-layer-name" type="button" title={layer.name} aria-pressed={selection.includes(layer.id)} onClick={event=>onSelect(layer.id,event.shiftKey)} onDoubleClick={()=>!layer.locked&&edit(layer.id)}><Icon size={14}/><span>{layer.name}</span>{layer.group&&<span className="visual-group-dot" title="Grouped layer"/>}</button>
+        <GripVertical size={13} className="visual-grip" aria-hidden="true"/><label className="visual-touch-select"><input type="checkbox" checked={selection.includes(layer.id)} aria-label={'Select '+layer.name+' in layer group'} onChange={()=>onSelect(layer.id,true)}/></label><button className="visual-layer-name" type="button" title={layer.name} aria-pressed={selection.includes(layer.id)} onClick={event=>onSelect(layer.id,event.shiftKey)} onDoubleClick={()=>!layer.locked&&edit(layer.id)}><Icon size={14}/><span>{layer.name}</span>{layer.group&&<span className="visual-group-dot" title="Grouped layer"/>}</button>
         <button className="icon-btn small" aria-label={(layer.hidden?'Show ':'Hide ')+layer.name} title={layer.hidden?'Show layer':'Hide layer'} onClick={()=>onPatch(layer.id,{hidden:!layer.hidden})}>{layer.hidden?<EyeOff size={14}/>:<Eye size={14}/>}</button>
         <button className="icon-btn small" aria-label={(layer.locked?'Unlock ':'Lock ')+layer.name} title={layer.locked?'Unlock layer':'Lock layer'} onClick={()=>onPatch(layer.id,{locked:!layer.locked})}>{layer.locked?<Lock size={14}/>:<Unlock size={14}/>}</button>
       </div>

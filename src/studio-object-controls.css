@@ -128,13 +128,14 @@
   min-height: 34px;
   padding: 4px;
 }
-@media (max-width:600px) {
-  .studio-object-toolbar { gap: 1px; }
-  .studio-object-toolbar .icon-btn {
-    width: 32px;
-    min-width: 32px;
-    min-height: 34px;
-  }
-  .studio-layer-row .icon-btn { width: 32px; min-width: 32px; min-height: 34px; }
-  .studio-layer-row input[type=checkbox] { width: 18px; height: 18px; }
+@media (max-width:700px) {
+  .studio-object-tools { width: 100%; }
+  .studio-object-toolbar { justify-content: flex-start; gap: 4px; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .studio-object-toolbar .icon-btn,.studio-layer-row .icon-btn,.studio-layer-controls .icon-btn { width: 44px; min-width: 44px; min-height: 44px; }
+  .studio-object-toolbar .icon-btn { border: 1px solid var(--line); }
+  .studio-object-popover { position: static; width: 100%; margin-top: 7px; box-shadow: none; }
+  .studio-layer-row input[type=checkbox] { width: 20px; height: 20px; }
+  .studio-layer-name { min-height: 44px; font-size: 13px; }
+  .studio-layer-row,.studio-layer-background { min-height: 48px; }
+  .studio-layer-properties input[type=color] { min-height: 44px; }
 }

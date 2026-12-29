@@ -13,9 +13,17 @@ export function Brand() {
 export function Header({theme,toggleTheme}) {
   const [open,setOpen]=useState(false)
   const menu=useRef(null), trigger=useRef(null)
-  useEffect(()=>{if(open)menu.current?.querySelector('a')?.focus()},[open])
+  useEffect(()=>{
+    if(!open)return
+    menu.current?.querySelector('a')?.focus()
+    const dismiss=event=>{if(!menu.current?.contains(event.target)&&!trigger.current?.contains(event.target))setOpen(false)}
+    const resize=()=>{if(window.innerWidth>800)setOpen(false)}
+    document.addEventListener('pointerdown',dismiss)
+    window.addEventListener('resize',resize)
+    return()=>{document.removeEventListener('pointerdown',dismiss);window.removeEventListener('resize',resize)}
+  },[open])
   const onKeyDown=event=>{if(open&&event.key==='Escape'){setOpen(false);trigger.current?.focus()}}
-  return <header className="topbar" onKeyDown={onKeyDown}><div className="top-inner"><Brand/><nav ref={menu} aria-label="Primary" id="primary-navigation" className={open?'primary-nav mobile-open':'primary-nav'}>{navigation.map(([path,title,Icon])=><NavLink key={path} end={path==='/'} to={path} onClick={()=>setOpen(false)}><Icon size={15}/>{title}</NavLink>)}<NavLink className="mobile-history" to="/history" onClick={()=>setOpen(false)}>History</NavLink></nav><div className="top-actions"><a className="icon-btn help-link" href={externalPages['/help']} title="Help center" aria-label="Help center"><CircleHelp size={18}/></a><button className="icon-btn" onClick={toggleTheme} title={'Switch to '+(theme==='dark'?'light':'dark')+' mode'} aria-label={'Switch to '+(theme==='dark'?'light':'dark')+' mode'}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><Link to="/history" className="button small history-top">History</Link><button className="icon-btn mobile-menu" ref={trigger} aria-label="Toggle menu" aria-controls="primary-navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X size={21}/>:<Menu size={21}/>}</button></div></div></header>
+  return <header className="topbar" onKeyDown={onKeyDown}><div className="top-inner"><Brand/><nav ref={menu} aria-label="Primary" id="primary-navigation" className={open?'primary-nav mobile-open':'primary-nav'}>{navigation.map(([path,title,Icon])=><NavLink key={path} end={path==='/'} to={path} onClick={()=>setOpen(false)}><Icon size={15}/>{title}</NavLink>)}<NavLink className="mobile-history" to="/history" onClick={()=>setOpen(false)}>History</NavLink><a className="mobile-help" href={externalPages['/help']} onClick={()=>setOpen(false)}><CircleHelp size={15}/> Help &amp; support</a></nav><div className="top-actions"><a className="icon-btn help-link" href={externalPages['/help']} title="Help center" aria-label="Help center"><CircleHelp size={18}/></a><button className="icon-btn" onClick={toggleTheme} title={'Switch to '+(theme==='dark'?'light':'dark')+' mode'} aria-label={'Switch to '+(theme==='dark'?'light':'dark')+' mode'}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><Link to="/history" className="button small history-top">History</Link><button className="icon-btn mobile-menu" ref={trigger} aria-label="Toggle menu" aria-controls="primary-navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X size={21}/>:<Menu size={21}/>}</button></div></div></header>
 }
 export function Footer() {
   return <footer className="foot"><div className="foot-inner"><Brand/><nav aria-label="Footer"><Link to="/formats">Formats</Link><Link to="/api-docs">API</Link><a href={externalPages['/privacy']}>Privacy</a><a href={externalPages['/help']}>Help &amp; support</a><a href={externalPages['/about']}>About</a><Link to="/settings">Settings</Link></nav></div></footer>
