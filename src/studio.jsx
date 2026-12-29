@@ -365,7 +365,7 @@ export default function Studio(){
     }
     try{
       if(exported.length){
-        if(all)await saveZip(exported,'lootops-convert-images.zip')
+        if(all)await saveZip(exported,'lootops-conv-images.zip')
         else saveFile(exported[0].blob,exported[0].filename)
         setStatus(exported.length+' '+(exported.length===1?'image':'images')+' exported.')
       }else setStatus('')

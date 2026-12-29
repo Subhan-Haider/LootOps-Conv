@@ -75,12 +75,12 @@ test('PDF merge and split preserve page count and order', async () => {
 test('PDF raster and text outputs contain the requested content', async () => {
   const source = await PDFDocument.create()
   const page = source.addPage([150, 120])
-  page.drawText('LootOps Convert PDF test', { x: 12, y: 30, size: 12 })
+  page.drawText('LootOps Conv PDF test', { x: 12, y: 30, size: 12 })
   const fixture = await source.save()
   const rgb = await result(await submit('pdf', 'png', [['text.pdf', fixture]], { options: { dpi: 144 } }))
   assert.equal((await sharp(rgb).metadata()).width, 300)
   const text = await result(await submit('pdf', 'txt', [['text.pdf', fixture]]))
-  assert.match(text.toString(), /LootOps Convert PDF test/)
+  assert.match(text.toString(), /LootOps Conv PDF test/)
 })
 test('Markdown and spreadsheet conversions preserve source data', async () => {
   const html = await result(await submit('document', 'html', [['notes.md', Buffer.from('# Notes\n\n**Hello** world')]]))

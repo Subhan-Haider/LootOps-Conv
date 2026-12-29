@@ -28,7 +28,7 @@ export function saveFile(blob, name) {
   document.body.append(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 15000)
 }
-export async function saveZip(files, name = 'lootops-convert-outputs.zip') {
+export async function saveZip(files, name = 'lootops-conv-outputs.zip') {
   if (files.reduce((bytes, item) => bytes + item.blob.size, 0) > 100 * 1024 ** 2) throw new Error('The ZIP exceeds 100 MB.')
   const entries = Object.create(null)
   for (const item of files) {

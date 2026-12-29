@@ -30,8 +30,8 @@ function App() {
     const pair = parts[0]?.match(/^([a-z0-9]+)-to-([a-z0-9]+)$/)
     const tool = parts[0] === 'tools' ? (parts[2] ? pdfOperations.find(([key]) => key === parts[2])?.[1] : categories[parts[1]]?.title) : null
     const title = names[location.pathname] || tool || (pair ? pair[1].toUpperCase() + ' to ' + pair[2].toUpperCase() : (parts[0] || 'File Converter').replace(/(^.|-.)/g, text => text.replace('-', ' ').toUpperCase()))
-    document.title = title + ' · LootOps Convert'
-    document.querySelector('meta[name=description]')?.setAttribute('content', title + ' in the LootOps Convert file conversion workspace.')
+    document.title = title + ' · LootOps Conv'
+    document.querySelector('meta[name=description]')?.setAttribute('content', title + ' in the LootOps Conv file conversion workspace.')
     let canonical = document.querySelector('link[rel=canonical]')
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.append(canonical) }
     canonical.href = location.pathname

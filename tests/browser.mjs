@@ -7,7 +7,7 @@ import { resolve, join } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
 import { unzipSync } from 'fflate'
 import { externalPages } from '../shared/site-links.js'
-const base = process.env.FILEFORM_TEST_URL|| 'http://127.0.0.1:8787'
+const base = process.env.FILEFORM_TEST_URL || 'http://127.0.0.1:8787'
 const artifacts = resolve(process.env.FILEFORM_SCREENSHOTS || 'test-results')
 await mkdir(artifacts, { recursive: true })
 async function installedChromium() {
@@ -199,7 +199,7 @@ try {
       await page.getByText('Page 1 of 1', { exact: true }).waitFor()
       await page.screenshot({ path: join(artifacts, 'desktop-pdf-preview.png') })
       await page.goto(base + '/utilities')
-      await page.getByLabel('Text or URL').fill('https://example.com/LootOps Convert')
+      await page.getByLabel('Text or URL').fill('https://example.com/LootOps Conv')
       await page.getByRole('button', { name: 'Generate QR code' }).click()
       await page.getByRole('img', { name: 'Generated QR code' }).waitFor()
       const qrDownload = page.waitForEvent('download')
@@ -208,7 +208,7 @@ try {
       const qrPath = await downloadedQr.path()
       await page.getByRole('combobox', { name: 'Data tool' }).selectOption('scan')
       await page.getByLabel('Upload files').setInputFiles(qrPath)
-      await page.waitForFunction(() => [...document.querySelectorAll('textarea')].some(node => node.value === 'https://example.com/LootOps Convert'))
+      await page.waitForFunction(() => [...document.querySelectorAll('textarea')].some(node => node.value === 'https://example.com/LootOps Conv'))
     }
     if (profile === 'desktop' && process.env.FILEFORM_TEST_ADMIN) {
       await page.goto(base + '/admin')

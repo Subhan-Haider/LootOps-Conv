@@ -234,18 +234,18 @@ setInterval(() => {
 
 app.get('/api/admin', async (req, res) => {
   if (!process.env.FILEFORM_ADMIN_TOKEN) return res.status(503).json({ error: 'Administrator access is disabled until a token is configured.' })
-if (!safeEqual(auth(req), process.env.FILEFORM_ADMIN_TOKEN)) return res.status(401).json({ error: 'Enter a valid administrator token.' })
-const disk = await statfs(tmpdir()).catch(() => null)
-const formats = Object.fromEntries(Object.keys(categories).map(key => [key, history.filter(job => job.category === key && job.status === 'done').length]))
-res.json({
-  totals, history, active, queued: pending.length, workers: activeLimit, formats,
-  api: { keys: apiKeys.length, requests: [...counters.values()].reduce((sum, item) => sum + item.requests, 0) },
-  memory: { total: totalmem(), used: totalmem() - freemem() },
-  cpu: { cores: availableParallelism(), load: process.platform === 'win32' ? null : loadavg()[0] },
-  storage: disk ? { free: disk.bavail * disk.bsize, total: disk.blocks * disk.bsize } : null,
-  uptime: process.uptime(),
-  recent: [...jobs.values()].filter(job => ['queued', 'processing'].includes(job.status)).map(job => ({ id: job.id.slice(0, 8), category: job.category, format: job.out, status: job.status, time: job.created }))
-})
+  if (!safeEqual(auth(req), process.env.FILEFORM_ADMIN_TOKEN)) return res.status(401).json({ error: 'Enter a valid administrator token.' })
+  const disk = await statfs(tmpdir()).catch(() => null)
+  const formats = Object.fromEntries(Object.keys(categories).map(key => [key, history.filter(job => job.category === key && job.status === 'done').length]))
+  res.json({
+    totals, history, active, queued: pending.length, workers: activeLimit, formats,
+    api: { keys: apiKeys.length, requests: [...counters.values()].reduce((sum, item) => sum + item.requests, 0) },
+    memory: { total: totalmem(), used: totalmem() - freemem() },
+    cpu: { cores: availableParallelism(), load: process.platform === 'win32' ? null : loadavg()[0] },
+    storage: disk ? { free: disk.bavail * disk.bsize, total: disk.blocks * disk.bsize } : null,
+    uptime: process.uptime(),
+    recent: [...jobs.values()].filter(job => ['queued', 'processing'].includes(job.status)).map(job => ({ id: job.id.slice(0, 8), category: job.category, format: job.out, status: job.status, time: job.created }))
+  })
 })
 app.get('/robots.txt', (_req, res) => res.type('text').send('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n' + (publicOrigin ? 'Sitemap: ' + publicOrigin + '/sitemap.xml\n' : '')))
 app.get('/sitemap.xml', (_req, res) => {
@@ -261,7 +261,7 @@ app.get('/llms.txt', (_req, res) => {
     return { url: publicOrigin + path, title, description }
   })])
   res.type('text/plain').send(llmsText({
-    title: 'LootOps Convert',
+    title: 'LootOps Conv',
     description: 'A self-hosted workspace for batch file conversion, PDF tools, and browser-based image editing.',
     sections
   }))
@@ -277,7 +277,7 @@ app.get(/.*/, async (req, res) => {
   const record = metadata(req.path, capabilities)
   res.status(record.missing ? 404 : 200).type('html').send(decorate(template, req.path, record))
 })
-const server = app.listen(port, process.env.HOST || '127.0.0.1', () => console.log('LootOps Convert server on port ' + port))
+const server = app.listen(port, process.env.HOST || '127.0.0.1', () => console.log('LootOps Conv server on port ' + port))
 server.requestTimeout = 120000
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, async () => {
   for (const job of jobs.values()) job.stop?.()
