@@ -35,7 +35,7 @@ const mime = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'im
 
 app.disable('x-powered-by')
 app.use(helmet({
-  contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'blob:', 'data:'], mediaSrc: ["'self'", 'blob:'], styleSrc: ["'self'", "'unsafe-inline'"], scriptSrc: ["'self'", "'wasm-unsafe-eval'"], workerSrc: ["'self'"], upgradeInsecureRequests: null } },
+  contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'blob:', 'data:'], mediaSrc: ["'self'", 'blob:'], styleSrc: ["'self'", "'unsafe-inline'"], scriptSrc: ["'self'", "'wasm-unsafe-eval'", 'https://server.subhanh.com/analytics/script.js'], connectSrc: ["'self'", 'https://server.subhanh.com'], workerSrc: ["'self'"], upgradeInsecureRequests: null } },
   strictTransportSecurity: process.env.NODE_ENV === 'production' ? undefined : false
 }))
 app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
