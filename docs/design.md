@@ -60,4 +60,4 @@ The homepage now has a source and destination row, an upload area with separate 
 
 ## Current interface
 
-The [README screenshots](../README.md#screenshots) show the current conversion workspace, tool directory, Image Studio, and Visual Editor on desktop and phone layouts.
+The [screenshot gallery](screenshots.md) shows Fileform’s pages and common workflows on desktop and phone layouts.

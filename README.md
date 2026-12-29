@@ -16,13 +16,15 @@ Fileform is a self-hosted file converter, PDF toolbox, and browser-based image e
 
 ## Screenshots
 
+[Browse the full screenshot gallery](docs/screenshots.md) for desktop and mobile views of the tools, editors, settings, dashboards, and conversion workflows.
+
 | Image Studio | Visual Editor |
 | --- | --- |
 | ![Image Studio showing a photo preview, comparison controls, and export settings](docs/screenshots/image-studio.webp) | ![Visual Editor showing a selected text layer over an image and its layer properties](docs/screenshots/visual-editor.webp) |
 
 | Mobile converter | Mobile tool directory |
 | --- | --- |
-| ![Phone layout of the converter with format selectors and large file and folder buttons](docs/screenshots/mobile-converter.webp) | ![Phone layout of the tool directory with search, file categories, and workspace cards](docs/screenshots/mobile-tools.webp) |
+| ![Phone layout of the converter with format selectors and large file and folder buttons](docs/screenshots/mobile-converter.webp) | ![Phone layout of the tool directory with search, file categories, and workspace cards](docs/screenshots/mobile-all-tools.webp) |
 
 [View the full desktop tool directory](docs/screenshots/all-tools.webp).
 
