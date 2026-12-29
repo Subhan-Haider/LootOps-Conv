@@ -18,17 +18,25 @@ export function sitemapXml(urls) {
 
 function parsePage(html, header) {
   const links = [], rules = new Set(words(header))
-  let base, canonical
-  const parser = new Parser({ onopentag(name, attrs) {
-    if (name === 'base' && attrs.href && !base) base = attrs.href
-    if (name === 'meta' && ['robots', crawlerName.toLowerCase()].includes(attrs.name?.toLowerCase())) {
-      for (const rule of words(attrs.content)) rules.add(rule)
-    }
-    if (name === 'link' && words(attrs.rel).includes('canonical') && !canonical) canonical = attrs.href
-    if (name === 'a' && attrs.href && links.length < maxLinks && !words(attrs.rel).includes('nofollow')) links.push(attrs.href)
-  } })
+  let base, canonical, title = '', description = '', siteName = '', readingTitle = false
+  const parser = new Parser({
+    onopentag(name, attrs) {
+      if (name === 'title' && !title) readingTitle = true
+      if (name === 'base' && attrs.href && !base) base = attrs.href
+      if (name === 'meta') {
+        const meta = attrs.name?.toLowerCase()
+        if (['robots', crawlerName.toLowerCase()].includes(meta)) for (const rule of words(attrs.content)) rules.add(rule)
+        if (meta === 'description' && !description) description = attrs.content?.slice(0, 320) || ''
+        if (attrs.property?.toLowerCase() === 'og:site_name' && !siteName) siteName = attrs.content?.slice(0, 180) || ''
+      }
+      if (name === 'link' && words(attrs.rel).includes('canonical') && !canonical) canonical = attrs.href
+      if (name === 'a' && attrs.href && links.length < maxLinks && !words(attrs.rel).includes('nofollow')) links.push(attrs.href)
+    },
+    ontext(value) { if (readingTitle && title.length < 180) title += value.slice(0, 180 - title.length) },
+    onclosetag(name) { if (name === 'title') readingTitle = false }
+  })
   parser.end(html)
-  return { links, rules, base, canonical }
+  return { links, rules, base, canonical, title, description, siteName }
 }
 
 export async function crawlSitemap(input, signal, read = readPublicPage) {
@@ -37,7 +45,7 @@ export async function crawlSitemap(input, signal, read = readPublicPage) {
   if (!start) throw new SitemapError('Enter a valid HTTP or HTTPS website URL.', 400)
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(28_000)])
   const robotsByOrigin = new Map()
-  const visited = new Set(), urls = new Set(), queue = [start], scheduled = new Set([start.href])
+  const visited = new Set(), documents = new Map(), queue = [start], scheduled = new Set([start.href])
   let origin, requests = 0, blocked = 0, skipped = 0, limited = false
 
   async function load(url, robots = false) {
@@ -98,17 +106,17 @@ export async function crawlSitemap(input, signal, read = readPublicPage) {
     scheduled.add(url.href)
   }
 
-  for (let index = 0; index < queue.length && urls.size < maxPages && !timeout.aborted && requests < maxRequests; index++) {
+  for (let index = 0; index < queue.length && documents.size < maxPages && !timeout.aborted && requests < maxRequests; index++) {
     try {
       const page = await visit(queue[index])
       if (!page) continue
       const { url, response } = page
       origin ||= url.origin
-      const { links, rules, base, canonical } = parsePage(response.body, response.headers['x-robots-tag'])
+      const { links, rules, base, canonical, title, description, siteName } = parsePage(response.body, response.headers['x-robots-tag'])
       const baseUrl = websiteUrl(base, url) || url
       const preferred = websiteUrl(canonical, baseUrl)
       if (preferred && preferred.href !== url.href) enqueue(preferred)
-      else if (!rules.has('noindex') && !rules.has('none')) urls.add(url.href)
+      else if (!rules.has('noindex') && !rules.has('none')) documents.set(url.href, { url: url.href, title, description, siteName })
       if (!rules.has('nofollow') && !rules.has('none')) for (const link of links) enqueue(websiteUrl(link, baseUrl))
     } catch (error) {
       if (index === 0 && !timeout.aborted) {
@@ -119,8 +127,8 @@ export async function crawlSitemap(input, signal, read = readPublicPage) {
     }
   }
   signal.throwIfAborted()
-  if (!urls.size) throw new SitemapError(blocked ? 'No indexable pages were found. The website’s robots.txt blocked crawling.' : 'No indexable pages were found at that address.')
-  const pages = [...urls]
+  if (!documents.size) throw new SitemapError(blocked ? 'No indexable pages were found. The website’s robots.txt blocked crawling.' : 'No indexable pages were found at that address.')
+  const pages = [...documents.keys()]
   limited ||= timeout.aborted || requests >= maxRequests || pages.length >= maxPages
-  return { origin, pages, blocked, skipped, limited, xml: sitemapXml(pages) }
+  return { origin, pages, blocked, skipped, limited, xml: sitemapXml(pages), documents: [...documents.values()] }
 }

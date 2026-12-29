@@ -32,7 +32,9 @@ LootOps Convert is a self-hosted file converter, PDF toolbox, and browser-based 
 
 Open [Sitemap Generator](http://127.0.0.1:5173/sitemap-generator), enter a public HTTP or HTTPS URL, and download `sitemap.xml`. The generator follows links in HTML, honors `robots.txt`, skips pages marked `noindex`, and lists up to 50 pages per run. It uses the application server to retrieve public pages. Sites that require sign-in or load links only after JavaScript runs may return fewer pages.
 
-The app’s own `/sitemap.xml` lists its available routes when `PUBLIC_ORIGIN` is configured.
+The [llms.txt Generator](http://127.0.0.1:5173/llms-txt-generator) uses the same crawl to build a Markdown index from discovered page titles and descriptions. Preview, copy, or download `llms.txt` from the results.
+
+The app serves its own curated `/llms.txt`. Its `/sitemap.xml` lists available routes when `PUBLIC_ORIGIN` is configured.
 
 ## Run locally
 

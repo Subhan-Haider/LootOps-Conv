@@ -13,6 +13,7 @@ const pages={
   '/admin':['Admin Dashboard','View server conversion jobs and resource usage.'],
   '/developer':['Developer Dashboard','Configure LootOps Convert API access and locate service metrics.'],
   '/sitemap-generator':['Sitemap Generator','Crawl a public website and download an XML sitemap of discovered pages.'],
+  '/llms-txt-generator':['llms.txt Generator','Create a Markdown index of public website pages and download llms.txt.'],
   '/utilities':['Text and Data Utilities','Format JSON, encode Base64, convert colors, and work with QR codes.'],
   '/faq':['Frequently Asked Questions','Answers about conversion options, file retention, and supported formats.'],
   '/terms':['Terms of Use','Read the terms for submitting and processing files with LootOps Convert.']

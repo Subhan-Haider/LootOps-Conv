@@ -1,6 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+const backend = 'http://127.0.0.1:8787'
 export default defineConfig({
   plugins: [react()],
-  server: { proxy: { '^/api(?:/|$)': 'http://127.0.0.1:8787' } }
+  server: { proxy: {
+    '^/api(?:/|$)': backend,
+    '^/(?:llms?\\.txt|robots\\.txt|sitemap\\.xml)(?:\\?|$)': backend
+  } }
 })

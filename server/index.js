@@ -14,6 +14,7 @@ import { externalPages } from '../shared/site-links.js'
 import { decorate, metadata, publicOrigin, sitemapRoutes } from './metadata.js'
 import { SitemapError } from './public-web.js'
 import { crawlSitemap, sitemapXml } from './sitemap.js'
+import { llmsText } from './llms.js'
 
 const app = express(), port = Number(process.env.PORT || 8787)
 const uploadBytes = 40 * 1024 ** 2
@@ -41,17 +42,26 @@ app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); nex
 app.get('/api/capabilities', (_req, res) => res.json({ matrix: capabilities, maxUploadBytes: uploadBytes, retentionMinutes: lifetime / 60000 }))
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
 app.use('/api', rateLimit({ windowMs: 60000, limit: 360, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Try again in a minute.' } }))
-const sitemapLimit = rateLimit({ windowMs: 60_000, limit: 4, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Try another sitemap in a minute.' } })
+const sitemapLimit = rateLimit({ windowMs: 60_000, limit: 4, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Try another website scan in a minute.' } })
 let activeSitemaps = 0
-app.post('/api/sitemap', sitemapLimit, express.json({ limit: '4kb' }), async (req, res) => {
-  if (activeSitemaps >= 3) return res.status(503).json({ error: 'The sitemap generator is busy. Try again shortly.' })
+app.post(['/api/sitemap', '/api/llms-txt'], sitemapLimit, express.json({ limit: '4kb' }), async (req, res) => {
+  if (activeSitemaps >= 3) return res.status(503).json({ error: 'The website scanner is busy. Try again shortly.' })
   const controller = new AbortController()
   const cancel = () => controller.abort()
   res.once('close', cancel)
   activeSitemaps++
   try {
-    const sitemap = await crawlSitemap(req.body?.url, controller.signal)
-    if (!controller.signal.aborted) res.json(sitemap)
+    const { documents, xml, ...stats } = await crawlSitemap(req.body?.url, controller.signal)
+    if (controller.signal.aborted) return
+    if (req.path === '/api/llms-txt') {
+      const first = documents[0]
+      return res.json({ ...stats, text: llmsText({
+        title: first.siteName.trim() || first.title.trim() || new URL(stats.origin).hostname,
+        description: first.description,
+        sections: [['Pages', documents]]
+      }) })
+    }
+    res.json({ ...stats, xml })
   } catch (error) {
     if (!controller.signal.aborted) res.status(error instanceof SitemapError ? error.status : 502).json({
       error: error instanceof SitemapError ? error.message : 'Could not read that website.'
@@ -242,6 +252,21 @@ app.get('/sitemap.xml', (_req, res) => {
   if (!publicOrigin) return res.status(404).end()
   res.type('xml').send(sitemapXml(sitemapRoutes(capabilities).map(path => publicOrigin + path)))
 })
+app.get('/llms.txt', (_req, res) => {
+  const sections = [
+    ['Tools', ['/', '/tools', '/batch', '/studio', '/editor', '/tools/pdf', '/utilities', '/sitemap-generator', '/llms-txt-generator']],
+    ['Reference', ['/formats', '/api-docs', '/faq']]
+  ].map(([name, paths]) => [name, paths.map(path => {
+    const [title, description] = metadata(path, capabilities).data
+    return { url: publicOrigin + path, title, description }
+  })])
+  res.type('text/plain').send(llmsText({
+    title: 'LootOps Convert',
+    description: 'A self-hosted workspace for batch file conversion, PDF tools, and browser-based image editing.',
+    sections
+  }))
+})
+app.get('/llm.txt', (_req, res) => res.redirect(301, '/llms.txt'))
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint unavailable.' }))
 for (const [path, url] of Object.entries(externalPages)) app.get(path, (_req, res) => res.redirect(302, url))
 app.use('/assets', express.static(resolve('dist/assets'), { immutable: true, maxAge: '1y' }))

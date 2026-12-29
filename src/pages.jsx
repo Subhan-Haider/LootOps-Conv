@@ -22,7 +22,8 @@ const workspaces = [
   ['/tools/pdf', 'PDF tools', 'Merge, reorganize, and stamp PDF pages.', FileText],
   ['/batch', 'Batch converter', 'Convert multiple files in one queue.', ArrowLeftRight],
   ['/utilities', 'Text and data utilities', 'Format JSON, encode data, and create QR codes.', Braces],
-  ['/sitemap-generator', 'Sitemap Generator', 'Find pages on a website and export sitemap.xml.', MapPinned]
+  ['/sitemap-generator', 'Sitemap Generator', 'Find pages on a website and export sitemap.xml.', MapPinned],
+  ['/llms-txt-generator', 'llms.txt Generator', 'Create a Markdown index of public website pages.', FileText]
 ]
 const pdfToolIcons = { merge: FileStack, extract: FileOutput, split: Scissors, remove: FileMinus2, reorder: ListOrdered, rotate: RotateCw, number: Hash, watermark: Stamp, compress: Minimize2 }
 const pdfTools = pdfOperations.map(([key, title, description]) => ['/tools/pdf/' + key, title, description, pdfToolIcons[key]])
