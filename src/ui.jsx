@@ -8,7 +8,7 @@ import { droppedFiles } from './folder-drop.js'
 export const categoryIcons = { image: Image, pdf: FileText, video: Film, audio: AudioLines, document: File, spreadsheet: Sheet, presentation: Presentation, archive: Archive }
 const navigation = [['/', 'Convert', ArrowDownUp], ['/studio', 'Image Studio', Image], ['/editor', 'Visual Editor', Layers3], ['/tools', 'All tools', LayoutGrid]]
 export function Brand() {
-  return <Link to="/" className="brand" aria-label="LootOps Convert home"><img className="brand-icon" src="/fileform-logo.png" width={33} height={33} alt="" /><span>LootOps <span className="brand-accent">Convert</span></span></Link>
+  return <Link to="/" className="brand"><img className="brand-icon" src="/fileform-logo.png" width={33} height={33} alt="" /><span>LootOps <span className="brand-accent">Convert</span></span><span className="sr-only"> home</span></Link>
 }
 export function Header({ theme, toggleTheme }) {
   const [open, setOpen] = useState(false)

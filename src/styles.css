@@ -1652,3 +1652,9 @@ tr:last-child td { border-bottom: 0; }
   .visual-layer-actions>.text-action { min-height: 44px; padding-inline: 5px; }
   .visual-layer-row .visual-grip { display: none; }
 }
+
+.sitemap-page form > .field { max-width: 620px; }
+.sitemap-results .section-heading { flex-wrap: wrap; margin: 0; }
+.sitemap-results .section-heading p { margin-top: 6px; }
+.sitemap-results > .field { max-width: none; }
+.sitemap-results textarea { background: var(--surface); }

@@ -12,6 +12,8 @@ import { capabilities } from './catalog.js'
 import { categories, extension, normalize, pdfOperations } from '../shared/catalog.js'
 import { externalPages } from '../shared/site-links.js'
 import { decorate, metadata, publicOrigin, sitemapRoutes } from './metadata.js'
+import { SitemapError } from './public-web.js'
+import { crawlSitemap, sitemapXml } from './sitemap.js'
 
 const app = express(), port = Number(process.env.PORT || 8787)
 const uploadBytes = 40 * 1024 ** 2
@@ -39,6 +41,26 @@ app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); nex
 app.get('/api/capabilities', (_req, res) => res.json({ matrix: capabilities, maxUploadBytes: uploadBytes, retentionMinutes: lifetime / 60000 }))
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
 app.use('/api', rateLimit({ windowMs: 60000, limit: 360, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Try again in a minute.' } }))
+const sitemapLimit = rateLimit({ windowMs: 60_000, limit: 4, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Try another sitemap in a minute.' } })
+let activeSitemaps = 0
+app.post('/api/sitemap', sitemapLimit, express.json({ limit: '4kb' }), async (req, res) => {
+  if (activeSitemaps >= 3) return res.status(503).json({ error: 'The sitemap generator is busy. Try again shortly.' })
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  res.once('close', cancel)
+  activeSitemaps++
+  try {
+    const sitemap = await crawlSitemap(req.body?.url, controller.signal)
+    if (!controller.signal.aborted) res.json(sitemap)
+  } catch (error) {
+    if (!controller.signal.aborted) res.status(error instanceof SitemapError ? error.status : 502).json({
+      error: error instanceof SitemapError ? error.message : 'Could not read that website.'
+    })
+  } finally {
+    activeSitemaps--
+    res.off('close', cancel)
+  }
+})
 app.use('/api/v1', (req, res, next) => {
   const index = apiKeys.findIndex(key => safeEqual(auth(req), key))
   if (index < 0) return res.status(401).json({ error: 'A configured API key is required.' })
@@ -218,8 +240,7 @@ res.json({
 app.get('/robots.txt', (_req, res) => res.type('text').send('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n' + (publicOrigin ? 'Sitemap: ' + publicOrigin + '/sitemap.xml\n' : '')))
 app.get('/sitemap.xml', (_req, res) => {
   if (!publicOrigin) return res.status(404).end()
-  const links = sitemapRoutes(capabilities).map(path => '<url><loc>' + publicOrigin + path + '</loc></url>')
-  res.type('xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + links.join('') + '</urlset>')
+  res.type('xml').send(sitemapXml(sitemapRoutes(capabilities).map(path => publicOrigin + path)))
 })
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint unavailable.' }))
 for (const [path, url] of Object.entries(externalPages)) app.get(path, (_req, res) => res.redirect(302, url))

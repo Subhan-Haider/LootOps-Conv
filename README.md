@@ -28,6 +28,12 @@ LootOps Convert is a self-hosted file converter, PDF toolbox, and browser-based 
 
 [View the full desktop tool directory](docs/screenshots/all-tools.webp).
 
+## Sitemap Generator
+
+Open [Sitemap Generator](http://127.0.0.1:5173/sitemap-generator), enter a public HTTP or HTTPS URL, and download `sitemap.xml`. The generator follows links in HTML, honors `robots.txt`, skips pages marked `noindex`, and lists up to 50 pages per run. It uses the application server to retrieve public pages. Sites that require sign-in or load links only after JavaScript runs may return fewer pages.
+
+The app’s own `/sitemap.xml` lists its available routes when `PUBLIC_ORIGIN` is configured.
+
 ## Run locally
 
 Use Node.js 24 and npm.

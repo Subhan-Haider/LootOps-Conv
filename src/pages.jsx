@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowRight, Braces, Check, ChevronLeft, ChevronRight, Clipboard, Code2, FileArchive, FileMinus2, FileOutput, FileSearch, FileStack, FileText, Hash, History, Image, Layers3, LayoutGrid, ListOrdered, LockKeyhole, Minimize2, Moon, RotateCw, Scissors, Search, Stamp, Sun, Trash2 } from 'lucide-react'
+import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowRight, Braces, Check, ChevronLeft, ChevronRight, Clipboard, Code2, FileArchive, FileMinus2, FileOutput, FileSearch, FileStack, FileText, Hash, History, Image, Layers3, LayoutGrid, ListOrdered, LockKeyhole, MapPinned, Minimize2, Moon, RotateCw, Scissors, Search, Stamp, Sun, Trash2 } from 'lucide-react'
 import { asBytes, categories, categoryFor, extension, formatLabel, normalize, pdfOperations } from '../shared/catalog.js'
 import { externalPages } from '../shared/site-links.js'
 import { Alert, categoryIcons, Crumbs, Dialog, Empty, Field, FileType, PageIntro, Select, State, ToolGrid } from './ui.jsx'
@@ -21,7 +21,8 @@ const workspaces = [
   ['/editor', 'Visual Editor', 'Add text, shapes, and signatures to files.', Layers3],
   ['/tools/pdf', 'PDF tools', 'Merge, reorganize, and stamp PDF pages.', FileText],
   ['/batch', 'Batch converter', 'Convert multiple files in one queue.', ArrowLeftRight],
-  ['/utilities', 'Text and data utilities', 'Format JSON, encode data, and create QR codes.', Braces]
+  ['/utilities', 'Text and data utilities', 'Format JSON, encode data, and create QR codes.', Braces],
+  ['/sitemap-generator', 'Sitemap Generator', 'Find pages on a website and export sitemap.xml.', MapPinned]
 ]
 const pdfToolIcons = { merge: FileStack, extract: FileOutput, split: Scissors, remove: FileMinus2, reorder: ListOrdered, rotate: RotateCw, number: Hash, watermark: Stamp, compress: Minimize2 }
 const pdfTools = pdfOperations.map(([key, title, description]) => ['/tools/pdf/' + key, title, description, pdfToolIcons[key]])
@@ -412,5 +413,5 @@ export function Utilities() {
       }
     } catch (err) { setError(err.message) }
   }
-  return <main className="page subpage utilities-page"><Crumbs items={[['All tools', '/tools'], ['Utilities']]} /><PageIntro title="Text and data utilities" description="Format JSON, encode and decode Base64, or convert a color on your device." /><div className="utility-editor"><Field label="Operation"><Select label="Operation" value={operation} onChange={value => { setOperation(value); setOutput(''); setError('') }} options={[['json', 'Format JSON'], ['encode', 'Base64 encode'], ['decode', 'Base64 decode'], ['color', 'HEX to RGB and HSL']]} /></Field><div className="utility-text"><Field label="Input"><textarea rows={9} maxLength={500000} value={input} onChange={event => setInput(event.target.value)} placeholder={operation === 'color' ? '#4064F8' : 'Enter text'} /></Field><Field label="Output"><textarea rows={9} readOnly value={output} /></Field></div>{error && <Alert>{error}</Alert>}<div className="filter-bar"><button className="button primary" onClick={run} disabled={!input}>Run <ArrowRight size={16} /></button><button className="button" disabled={!output} onClick={() => saveFile(new Blob([output], { type: 'text/plain' }), operation === 'json' ? 'formatted.json' : 'lootops-convert-output.txt')}>Download output</button></div></div><Suspense fallback={<p role="status">Loading tools…</p>}><DataTools /></Suspense></main>
+  return <main className="page subpage utilities-page"><Crumbs items={[['All tools', '/tools'], ['Utilities']]} /><PageIntro title="Text and data utilities" description="Format JSON, encode and decode Base64, or convert a color on your device."><Link className="button" to="/sitemap-generator"><MapPinned size={17}/> Sitemap Generator</Link></PageIntro><div className="utility-editor"><Field label="Operation"><Select label="Operation" value={operation} onChange={value => { setOperation(value); setOutput(''); setError('') }} options={[['json', 'Format JSON'], ['encode', 'Base64 encode'], ['decode', 'Base64 decode'], ['color', 'HEX to RGB and HSL']]} /></Field><div className="utility-text"><Field label="Input"><textarea rows={9} maxLength={500000} value={input} onChange={event => setInput(event.target.value)} placeholder={operation === 'color' ? '#4064F8' : 'Enter text'} /></Field><Field label="Output"><textarea rows={9} readOnly value={output} /></Field></div>{error && <Alert>{error}</Alert>}<div className="filter-bar"><button className="button primary" onClick={run} disabled={!input}>Run <ArrowRight size={16} /></button><button className="button" disabled={!output} onClick={() => saveFile(new Blob([output], { type: 'text/plain' }), operation === 'json' ? 'formatted.json' : 'lootops-convert-output.txt')}>Download output</button></div></div><Suspense fallback={<p role="status">Loading tools…</p>}><DataTools /></Suspense></main>
 }

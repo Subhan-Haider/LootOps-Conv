@@ -8,6 +8,7 @@ import { externalPages } from '../shared/site-links.js'
 import { Footer, Header } from './ui.jsx'
 import { fallbackMatrix } from './client.js'
 import { Home } from './converter.jsx'
+import SitemapGenerator from './sitemap-generator.jsx'
 import { Admin, ApiDocs, Batch, Category, Formats, HistoryPage, InfoPage, SettingsPage, Tools, Utilities } from './pages.jsx'
 import './styles.css'
 const Studio = lazy(() => import('./studio.jsx'))
@@ -24,7 +25,7 @@ function App() {
   }, [theme])
   useEffect(() => { fetch('/api/capabilities').then(response => response.ok ? response.json() : null).then(data => { if (data?.matrix) setMatrix(data.matrix) }).catch(() => { }) }, [])
   useEffect(() => {
-    const names = { '/': 'File Converter', '/studio': 'Image Studio', '/editor': 'Visual Editor', '/tools': 'All Tools', '/formats': 'Supported Formats', '/api-docs': 'API Documentation', '/admin': 'Admin Dashboard', '/developer': 'Developer Dashboard' }
+    const names = { '/': 'File Converter', '/studio': 'Image Studio', '/editor': 'Visual Editor', '/tools': 'All Tools', '/sitemap-generator': 'Sitemap Generator', '/formats': 'Supported Formats', '/api-docs': 'API Documentation', '/admin': 'Admin Dashboard', '/developer': 'Developer Dashboard' }
     const parts = location.pathname.split('/').filter(Boolean)
     const pair = parts[0]?.match(/^([a-z0-9]+)-to-([a-z0-9]+)$/)
     const tool = parts[0] === 'tools' ? (parts[2] ? pdfOperations.find(([key]) => key === parts[2])?.[1] : categories[parts[1]]?.title) : null
@@ -52,6 +53,7 @@ function App() {
       <Route path="/admin" element={<Admin />} />
       <Route path="/developer" element={<Admin developer />} />
       <Route path="/utilities" element={<Utilities />} />
+      <Route path="/sitemap-generator" element={<SitemapGenerator />} />
       {['faq', 'terms'].map(kind => <Route key={kind} path={'/' + kind} element={<InfoPage kind={kind} />} />)}
       {Object.entries(externalPages).map(([path, url]) => <Route key={path} path={path} element={<ExternalRedirect url={url} />} />)}
       <Route path="/:pair" element={<PairRoute matrix={matrix} />} />
