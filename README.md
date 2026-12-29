@@ -1,6 +1,30 @@
 # Fileform
 
-Fileform is a self-hosted file converter, PDF toolbox, and browser-based image editor. The React interface and Node conversion API ship from the same server.
+Fileform is a self-hosted file converter, PDF toolbox, and browser-based image editor. A single Node.js server serves the React interface and the conversion API.
+
+[Quick start](#run-locally) · [Screenshots](#screenshots) · [Conversion catalog](#conversion-catalog) · [Design notes](docs/design.md)
+
+![Fileform home page with the format selectors, file picker, and workspace shortcuts](docs/screenshots/converter.webp)
+
+## What you can do
+
+- **Convert files** by picking individual files or a folder. Set a shared output format or choose one per file. Download results individually, together for up to three files, or as a ZIP for batches of four or more completed files.
+- **Edit images in Image Studio** with live comparisons, resize and crop controls, filters, watermarks, and editable object layers. Studio processes and exports images on your device.
+- **Edit images and PDFs visually** with text, shapes, signatures, and image layers. Drag, resize, rotate, or reorder layers and apply them across PDF pages. See the [Visual Editor guide](docs/visual-editor.md).
+- **Organize PDFs** by merging, splitting, extracting, rotating, reordering, numbering, or watermarking pages.
+- **Find tools and formats** through the searchable directory and compatibility catalog. Conversion History keeps recent exports and small image previews in your browser.
+
+## Screenshots
+
+| Image Studio | Visual Editor |
+| --- | --- |
+| ![Image Studio showing a photo preview, comparison controls, and export settings](docs/screenshots/image-studio.webp) | ![Visual Editor showing a selected text layer over an image and its layer properties](docs/screenshots/visual-editor.webp) |
+
+| Mobile converter | Mobile tool directory |
+| --- | --- |
+| ![Phone layout of the converter with format selectors and large file and folder buttons](docs/screenshots/mobile-converter.webp) | ![Phone layout of the tool directory with search, file categories, and workspace cards](docs/screenshots/mobile-tools.webp) |
+
+[View the full desktop tool directory](docs/screenshots/all-tools.webp).
 
 ## Run locally
 
@@ -11,7 +35,9 @@ npm ci
 npm run dev
 ```
 
-Open [the development site](http://127.0.0.1:5173). Vite proxies job requests to port 8787. To run the built site directly:
+Vite proxies API requests to port 8787. [Open the development site](http://127.0.0.1:5173).
+
+To serve the production build, run the following commands.
 
 ```sh
 npm run build
@@ -37,8 +63,6 @@ Copy `.env.example` to `.env` for local use. Use your deployment's secret store 
 | `FFMPEG_PATH` | Optional executable override for FFmpeg. |
 | `SOFFICE_PATH` | Optional executable override for LibreOffice. |
 
-The [Visual Editor](docs/visual-editor.md) adds a local canvas for image and PDF layers, direct transforms, page editing, and vector PDF overlays.
-
 The developer reference is available at `/api-docs`. It contains cURL, JavaScript, and Python examples and an interactive read-only capability request. The admin dashboard at `/admin` shows live queue state, conversion outcomes, and resource metrics. These metrics reflect the running process. Individual file names and content are excluded from the dashboard.
 
 ## Conversion catalog
@@ -48,7 +72,7 @@ The **Supported formats** screen and `GET /api/capabilities` expose the same com
 | Area | Available operations and limitations |
 | --- | --- |
 | Images | JPEG, PNG, WebP, AVIF, GIF, TIFF, and supported BMP inputs. Outputs include those formats plus PDF and ICO. Browser-compatible formats run locally when their settings allow it. The image converter works with one frame of an animation. File format details vary by encoder. |
-| Image Studio | Local previews and standard exports. Supports comparison, zoom, transformations, resize presets, crop, trimming, filters, text and logo watermarks, multiple images, and ZIP exports. All Studio exports, including AVIF, TIFF, GIF, and advanced codec options, run locally. Encoded size is measured for local outputs when the preview uses final dimensions. GIF exports one frame. Source metadata is discarded on Studio export. |
+| Image Studio | Local previews and exports, including AVIF, TIFF, GIF, and advanced codec options. Supports comparisons, zoom, resize presets, cropping, filters, editable object layers, text and logo watermarks, and ZIP exports. Encoded size is measured for local outputs when the preview uses final dimensions. GIF exports one frame. Source metadata is discarded on Studio export. |
 | PDF | Merge, split, extract, rotate, reorder, remove pages, number pages, watermark, and object-stream optimization. Export a selected page as PNG/JPG or extract selectable text. PDF text extraction does not include OCR. Password and redaction workflows are outside the implemented catalog. |
 | Video and audio | Convert common containers, extract audio, trim, set video height and FPS, and control relevant audio options. Preserves one video and one audio stream. Video-to-GIF creates an animation. Large media may exceed the two-minute or output-size limits. |
 | Documents | TXT, Markdown, and HTML to TXT, sanitized HTML, or a simple text PDF. Built-in PDF export uses a basic Latin font and text layout. DOC, DOCX, ODT, and RTF inputs require LibreOffice. |
@@ -87,9 +111,10 @@ npm start
 npx playwright install chromium
 npm run test:ui
 npm run test:visual
+FILEFORM_TEST_URL=http://127.0.0.1:8787 npm run test:mobile
 npm audit --omit=dev
 ```
 
-The browser suite uses `http://127.0.0.1:8787` by default. Set `FILEFORM_TEST_URL` to use another local port, `FILEFORM_TEST_ADMIN` for authenticated dashboard coverage, or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chromium. It writes screenshots to `test-results/` by default. The test suite generates its own small PDF, image, spreadsheet, archive, and silent media fixtures.
+The desktop UI and Visual Editor suites default to `http://127.0.0.1:8787`. The mobile suite defaults to the Vite server at `http://127.0.0.1:5173` and covers portrait phones, landscape phones, and tablets. Set `FILEFORM_TEST_URL` to use a different server. In PowerShell, set it with `$env:FILEFORM_TEST_URL = "http://127.0.0.1:8787"` before running `npm run test:mobile`. Set `FILEFORM_TEST_ADMIN` for authenticated dashboard coverage or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chromium. Browser screenshots are written to `test-results/` by default.
 
 See [design research and the UI system](docs/design.md) for design decisions, references, and the sample image.
