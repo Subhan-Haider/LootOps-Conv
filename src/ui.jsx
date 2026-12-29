@@ -17,7 +17,7 @@ export function Header({ theme, toggleTheme }) {
     if (!open) return
     menu.current?.querySelector('a')?.focus()
     const dismiss = event => { if (!menu.current?.contains(event.target) && !trigger.current?.contains(event.target)) setOpen(false) }
-    const resize = () => { if (!matchMedia('(max-width: 900px)').matches) setOpen(false) }
+    const resize = () => { if (!matchMedia('(max-width: 940px)').matches) setOpen(false) }
     document.addEventListener('pointerdown', dismiss)
     window.addEventListener('resize', resize)
     return () => { document.removeEventListener('pointerdown', dismiss); window.removeEventListener('resize', resize) }

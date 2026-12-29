@@ -1284,7 +1284,7 @@ tr:last-child td { border-bottom: 0; }
   .visual-thumb img,.visual-thumb-placeholder { height: 43px; }
   .visual-pages-actions { border: 0; }
 }
-@media(max-width:900px) {
+@media(max-width:940px) {
   .topbar { height: 58px; }
   .top-inner { display: flex; justify-content: space-between; width: calc(100% - 24px); }
   .top-actions .icon-btn { min-width: 44px; min-height: 44px; }
@@ -1493,7 +1493,7 @@ tr:last-child td { border-bottom: 0; }
 /* Touch layouts keep controls reachable without clipping the document canvas. */
 .studio-history .studio-mobile-export { display: none; }
 .primary-nav .mobile-help { display: none; }
-@media(max-width: 900px) {
+@media(max-width: 940px) {
   .primary-nav.mobile-open { max-height: calc(100dvh - 58px); overflow-y: auto; overscroll-behavior: contain; }
   .primary-nav .mobile-help { display: flex; }
 }
