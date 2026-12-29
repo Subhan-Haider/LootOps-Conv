@@ -1,8 +1,8 @@
-# Fileform screenshot gallery
+# LootOps Convert screenshot gallery
 
 [Back to the README](../README.md)
 
-Open any image for the full-size capture. The gallery includes desktop and phone views of the Fileform pages, examples of the shared format-specific converter, and common workflow states. Captures use the bundled alpine image and synthetic files. The presentation page shows the availability message from the local installation. Privacy, support, and about open their linked external websites.
+Open any image for the full-size capture. The gallery includes desktop and phone views of the LootOps Convert pages, examples of the shared format-specific converter, and common workflow states. Captures use the bundled alpine image and synthetic files. The presentation page shows the availability message from the local installation. Privacy, support, and about open their linked external websites.
 
 ## Pages
 

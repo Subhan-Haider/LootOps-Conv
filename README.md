@@ -1,10 +1,10 @@
-# Fileform
+# LootOps Convert
 
-Fileform is a self-hosted file converter, PDF toolbox, and browser-based image editor. A single Node.js server serves the React interface and the conversion API.
+LootOps Convert is a self-hosted file converter, PDF toolbox, and browser-based image editor. A single Node.js server serves the React interface and the conversion API.
 
 [Quick start](#run-locally) · [Screenshots](#screenshots) · [Conversion catalog](#conversion-catalog) · [Design notes](docs/design.md)
 
-![Fileform home page with the format selectors, file picker, and workspace shortcuts](docs/screenshots/converter.webp)
+![LootOps Convert home page with the format selectors, file picker, and workspace shortcuts](docs/screenshots/converter.webp)
 
 ## What you can do
 

@@ -43,7 +43,7 @@ export default function DataTools(){
     if(!code)return
     const encoded=code.split(',')[1]
     const blob=new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))],{type:'image/png'})
-    saveFile(blob,'fileform-qr.png')
+    saveFile(blob,'lootops-convert-qr.png')
   }
   return <section className="related"><div className="section-heading"><h2>QR codes and file integrity</h2></div><div className="utility-editor"><Field label="Tool"><Select label="Data tool" value={mode} options={[[ 'generate','Generate QR code'],['scan','Scan QR image'],['checksum','SHA-256 file checksum']]} onChange={setMode} disabled={busy}/></Field>
     {mode==='generate'?<><Field label="Text or URL"><input value={text} onChange={event=>setText(event.target.value)} maxLength={2000} placeholder="https://example.com"/></Field><div className="filter-bar"><button className="button primary" disabled={!text||busy} onClick={generate}><QrCode size={16}/>{busy?'Generating…':'Generate QR code'}</button>{code&&<button className="button" onClick={download}><Download size={16}/> Download PNG</button>}</div>{code&&<img className="qr-result" src={code} alt="Generated QR code"/>}</>:<Picker onFiles={files=>!busy&&process(files)} multiple={false} accept={mode==='scan'?'image/*':undefined}>{open=><><span className="upload-icon">{mode==='scan'?<QrCode size={21}/>:<FileCheck2 size={21}/>}</span><strong>{mode==='scan'?'Drop a QR code image':'Drop the file to verify'}</strong><button className="button primary" onClick={open} disabled={busy}>{busy?'Processing…':'Choose a file'} <ArrowRight size={16}/></button></>}</Picker>}

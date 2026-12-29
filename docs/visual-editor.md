@@ -4,18 +4,18 @@ Open **Visual Editor** from the main navigation, **Open PDF Visual Editor** from
 
 ## Library research
 
-| Technology | Fit for Fileform |
+| Technology | Fit for LootOps Convert |
 | --- | --- |
 | Konva and React Konva | A Canvas 2D scene graph with native rendering, hit detection, transforms, and a React layer. A Transformer gives eight drag handles and a rotation handle. Only the required Konva shapes are imported. [React Transformer example](https://konvajs.org/docs/react/Transformer.html) · [Minimal bundle](https://github.com/konvajs/react-konva#minimal-bundle) |
 | Fabric.js | Its object model, controls, text editing, and JSON/SVG serialization suit full canvas editors. The current project benefits from React Konva's integration with the same React state used by the inspector, undo stack, and page hierarchy. [Fabric.js docs](https://fabricjs.com/docs/) |
 | PixiJS | Its WebGL and WebGPU scene graph suits heavier animation and GPU-driven rendering. Handles and editing semantics would require application-level UI code for this document workload. [PixiJS scene objects](https://pixijs.com/8.x/guides/components/scene-objects) |
 | Canvas 2D | A small shared drawing function renders overlay content in Konva and in the final raster export. Export replays the scene at document size to keep it independent of editor zoom. [Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) |
-| SVG | Vector shapes, styling, and interaction can live in the DOM. Fileform includes photo backgrounds, image composition, drawings, and bounded page previews in the same render surface, so Canvas 2D fits the existing engine. [SVG docs](https://developer.mozilla.org/en-US/docs/Web/SVG) |
+| SVG | Vector shapes, styling, and interaction can live in the DOM. LootOps Convert includes photo backgrounds, image composition, drawings, and bounded page previews in the same render surface, so Canvas 2D fits the existing engine. [SVG docs](https://developer.mozilla.org/en-US/docs/Web/SVG) |
 | PDF.js | Renders PDF preview pages and thumbnails locally. Page viewports supply the displayed orientation and dimensions. [PDF.js examples](https://mozilla.github.io/pdf.js/examples/) |
 | pdf-lib | Applies page order and rotation changes and writes overlays into the source PDF coordinate system. The original page content remains vector and selectable. [PDFPage API](https://pdf-lib.js.org/docs/api/classes/pdfpage) |
 | node-qrcode and bwip-js | Build editable QR and Code 128 layers on demand. The application lazy-loads these encoders. [node-qrcode](https://github.com/soldair/node-qrcode) · [bwip-js](https://github.com/metafloor/bwip-js) |
 
-Professional editing references informed the compact insert rail, visible layer order, selection handles, zoom controls, and contextual editing. Fileform uses design patterns shared across editing tools and its own page and component styling. [Figma Design](https://www.figma.com/design/) · [Photopea workspace](https://www.photopea.com/learn/index.php?page=workspace) · [Konva snapping example](https://konvajs.org/docs/sandbox/Objects_Snapping.html) · [Konva multitouch example](https://konvajs.org/docs/sandbox/Multi-touch_Scale_Stage.html)
+Professional editing references informed the compact insert rail, visible layer order, selection handles, zoom controls, and contextual editing. LootOps Convert uses design patterns shared across editing tools and its own page and component styling. [Figma Design](https://www.figma.com/design/) · [Photopea workspace](https://www.photopea.com/learn/index.php?page=workspace) · [Konva snapping example](https://konvajs.org/docs/sandbox/Objects_Snapping.html) · [Konva multitouch example](https://konvajs.org/docs/sandbox/Multi-touch_Scale_Stage.html)
 
 ## Canvas operation
 

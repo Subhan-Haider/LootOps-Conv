@@ -85,9 +85,9 @@ pre { margin: 0; padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; 
 .muted { color: var(--muted); font-size: 13px; }
 .topbar { height: 60px; background: var(--panel); border-bottom: 1px solid var(--line); position: relative; z-index: 5; }
 .top-inner { width: min(1280px, calc(100% - 48px)); height: 100%; margin: auto; display: grid; grid-template-columns: minmax(115px,1fr) auto minmax(138px,1fr); align-items: center; gap: 10px; }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--hfont); font-size: 24px; font-weight: 850; letter-spacing: -.065em; line-height: 1; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--hfont); font-size: 21px; font-weight: 850; letter-spacing: -.052em; line-height: 1; white-space: nowrap; }
 .brand-icon { display: block; flex-shrink: 0; border-radius: 8px; }
-.brand-period { color: var(--accent); }
+.brand-accent { color: var(--accent); }
 .primary-nav { display: flex; align-items: center; gap: 5px; }
 .primary-nav a { min-height: 38px; display: flex; align-items: center; gap: 7px; padding: 0 12px; border-radius: 6px; color: var(--muted); font-weight: 560; font-size: 13px; white-space: nowrap; }
 .primary-nav a:hover { background: var(--surface); color: var(--ink); }
@@ -1284,7 +1284,7 @@ tr:last-child td { border-bottom: 0; }
   .visual-thumb img,.visual-thumb-placeholder { height: 43px; }
   .visual-pages-actions { border: 0; }
 }
-@media(max-width:800px) {
+@media(max-width:900px) {
   .topbar { height: 58px; }
   .top-inner { display: flex; justify-content: space-between; width: calc(100% - 24px); }
   .top-actions .icon-btn { min-width: 44px; min-height: 44px; }
@@ -1493,7 +1493,7 @@ tr:last-child td { border-bottom: 0; }
 /* Touch layouts keep controls reachable without clipping the document canvas. */
 .studio-history .studio-mobile-export { display: none; }
 .primary-nav .mobile-help { display: none; }
-@media(max-width: 800px) {
+@media(max-width: 900px) {
   .primary-nav.mobile-open { max-height: calc(100dvh - 58px); overflow-y: auto; overscroll-behavior: contain; }
   .primary-nav .mobile-help { display: flex; }
 }
