@@ -178,12 +178,12 @@ function resetNodes(nodes,layers){
   }
 }
 
-function useColors(){
+function useColors(wrapper){
   const [colors,setColors]=useState({panel:'#fff',muted:'#626d81',border:'#c4cbd5',accent:'#4667ef'})
   useEffect(()=>{
     const root=document.documentElement
     const refresh=()=>{
-      const style=getComputedStyle(root)
+      const style=getComputedStyle(wrapper.current||root)
       const token=(name,fallback)=>style.getPropertyValue(name).trim()||fallback
       setColors({
         panel:token('--panel','#fff'),
@@ -196,7 +196,7 @@ function useColors(){
     const observer=new MutationObserver(refresh)
     observer.observe(root,{attributes:true,attributeFilter:['data-theme','class']})
     return ()=>observer.disconnect()
-  },[])
+  },[wrapper])
   return colors
 }
 
@@ -211,7 +211,7 @@ export default function VisualCanvas({
   const [spaceHeld,setSpaceHeld]=useState(false),[panning,setPanning]=useState(false)
   const [dropActive,setDropActive]=useState(false)
   const [guides,setGuides]=useState(EMPTY_GUIDES),[draft,setDraft]=useState(null),[marquee,setMarquee]=useState(null)
-  const colors=useColors()
+  const colors=useColors(wrapper)
   const pageWidth=page?.width||1,pageHeight=page?.height||1
   const rulerSpace=rulers?RULER_SIZE:0
   const inset=size.width<540?24:54

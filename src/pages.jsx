@@ -9,7 +9,7 @@ import Converter, { maxBatchFiles, zipMinimumFiles } from './converter.jsx'
 
 const DataTools=lazy(()=>import('./data-tools.jsx'))
 const faq=[
- ['Where are files processed?','Image Studio previews and standard exports run on your device. The file converter and Image Studio exports marked “Server encoding” send the required file to the conversion server.'],
+ ['Where are files processed?','Image Studio previews and exports run on your device. File converter formats that require server processing send the required file to the conversion server.'],
  ['How long are files kept?','The website deletes the server job as soon as it has retrieved the result. Other completed jobs expire after 15 minutes, with periodic cleanup. Local history stores file names, sizes, and small image previews on this device.'],
  ['Why is a format missing?','The format menu depends on the source file and on the engines available on this installation. The Formats page lists available pairs.'],
  ['Why did a video fail to convert to audio?','The video must contain an audio stream. Some screen recordings and silent clips have no audio track.'],

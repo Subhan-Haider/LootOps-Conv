@@ -59,7 +59,7 @@ export default function VisualEditor(){
     if(opened.current)return
     opened.current=true
     const handoff=takeVisualHandoff()
-    if(handoff)openFile(handoff.file,handoff.marks)
+    if(handoff)openFile(handoff.file,handoff.marks,handoff)
     else if(params.get('sample')==='1')openSample()
   },[])
   useEffect(()=>{
@@ -150,7 +150,7 @@ export default function VisualEditor(){
   function choosePage(id){
     setActiveId(id);setSelection([]);setEditId('');setContext(null);setView(fitView);setTool('select')
   }
-  async function openFile(file,marks=[]){
+  async function openFile(file,marks=[],handoff){
     setPending('Opening document…');setError('');setReplace(null)
     try{
       const next=await loadVisualSource(file)
@@ -174,12 +174,16 @@ export default function VisualEditor(){
         }
         active.layers=prepared.map(initialPlacement)
       }
+      if(handoff?.layers&&next.type==='image'){
+        active.layers=handoff.layers.map(initialPlacement)
+        for(const [id,image] of handoff.assets)assets.current.set(id,image)
+      }
       sourceRef.current=next
       previewCache.current.clear();setBackground(null);setSource(next)
       dispatch({type:'load',pages:next.pages});choosePage(active.id)
       previous?.task?.destroy().catch(()=>{});previous?.image?.close()
       setNotice(file.name+' ready for editing.')
-    }catch(err){setError(err.message||'This document could not be opened.')}finally{setPending('')}
+    }catch(err){for(const image of handoff?.assets?.values()||[])image.close();setError(err.message||'This document could not be opened.')}finally{setPending('')}
   }
   async function openSample(){
     setPending('Opening sample…')

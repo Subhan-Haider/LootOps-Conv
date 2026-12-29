@@ -45,7 +45,12 @@ export function StudioObjectToolbar({picked,onAction,onPatch,onCrop,cropLayer,on
   const opacity=Math.round((movable[0]?.opacity??1)*100)
   const toggle=name=>setMenu(current=>current===name?'':name)
 
-  return <div className="studio-object-tools">
+  return <div className="studio-object-tools" onKeyDown={event=>{
+    if(event.key!=='Escape'||(!menu&&!cropLayer))return
+    event.stopPropagation()
+    setMenu('')
+    onCloseCrop()
+  }}>
     <div className="studio-object-toolbar" role="group" aria-label="Selected object actions">
       <ObjectButton label="Duplicate selection" icon={Copy} onClick={()=>onAction('duplicate')}/>
       <ObjectButton label="Delete selection" icon={Trash2} onClick={()=>onAction('delete')} disabled={locked}/>
@@ -75,6 +80,7 @@ const geometry = [
 function StudioLayerProperties({layer,onPatch}) {
   const [ratio,setRatio]=useState(false)
   const patch=value=>onPatch(layer.id,value)
+  const colorProperty=['line','arrow','drawing','check'].includes(layer.kind)?'stroke':'fill'
   function setNumber(key,value,min,max) {
     if(value===''||!Number.isFinite(+value))return
     const next=round(clamp(+value,min,max))
@@ -89,7 +95,7 @@ function StudioLayerProperties({layer,onPatch}) {
     {layer.locked&&<p className="muted">Unlock this layer to edit its properties.</p>}
     <Field label="Layer name"><input value={layer.name} maxLength={80} onChange={event=>patch({name:event.target.value})}/></Field>
     {textKinds.has(layer.kind)&&<Field label="Layer text"><textarea value={layer.text||''} rows={2} maxLength={1000} onChange={event=>patch({text:event.target.value})}/></Field>}
-    {!imageKinds.has(layer.kind)&&<Field label="Layer color"><input type="color" value={/^#[0-9a-f]{6}$/i.test(layer.fill)?layer.fill:'#172724'} onChange={event=>patch({fill:event.target.value})}/></Field>}
+    {!imageKinds.has(layer.kind)&&<Field label="Layer color"><input type="color" value={/^#[0-9a-f]{6}$/i.test(layer[colorProperty])?layer[colorProperty]:'#172724'} onChange={event=>patch({[colorProperty]:event.target.value})}/></Field>}
     <div className="input-grid">{geometry.map(([key,label,min,max,unit])=><Numeric key={key} label={label} value={round(layer[key])} min={min} max={max} step={0.01} unit={unit} onChange={value=>setNumber(key,value,min,max)}/>)}</div>
     <Check label="Keep aspect ratio" checked={ratio} onChange={setRatio}/>
     <Numeric label="Layer rotation" value={round(layer.angle||0)} min={-360} max={360} step={0.01} unit="°" onChange={value=>setNumber('angle',value,-360,360)}/>

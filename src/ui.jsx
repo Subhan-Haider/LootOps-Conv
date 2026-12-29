@@ -52,8 +52,8 @@ export function Numeric({label,value,onChange,min=0,max,step=1,unit}) {
 export function Check({label,checked,onChange}) {
   return <label className="check"><input type="checkbox" checked={!!checked} onChange={event=>onChange(event.target.checked)}/><span>{label}</span></label>
 }
-export function Section({title,icon:Icon,initial=false,children,summary}) {
-  return <details className="inspector-section" open={initial||undefined}><summary>{Icon&&<Icon size={16}/>}<span>{title}</span>{summary&&<small>{summary}</small>}<ChevronDown size={15} className="disclosure"/></summary><div className="section-content">{children}</div></details>
+export function Section({title,icon:Icon,initial=false,children,summary,className=''}) {
+  return <details className={'inspector-section '+className} open={initial||undefined}><summary>{Icon&&<Icon size={16}/>}<span>{title}</span>{summary&&<small>{summary}</small>}<ChevronDown size={15} className="disclosure"/></summary><div className="section-content">{children}</div></details>
 }
 export function Empty({icon:Icon=FolderOpen,title,children}) {
   return <div className="empty"><span className="empty-icon"><Icon size={22}/></span><strong>{title}</strong>{children&&<p>{children}</p>}</div>

@@ -178,6 +178,8 @@ export function pickGroup(layers,layer){
 }
 export function paintVisualLayers(canvas,page,index,assets){
   const ctx=canvas.getContext('2d')
+  ctx.save()
+  ctx.scale(canvas.width/page.width,canvas.height/page.height)
   for(const item of page.layers){
     if(item.hidden||item.opacity<=0)continue
     ctx.save()
@@ -189,6 +191,7 @@ export function paintVisualLayers(canvas,page,index,assets){
     paintVisualElement(ctx,item,index,assets)
     ctx.restore()
   }
+  ctx.restore()
   return canvas
 }
 export async function paintRaster(page,index,background,assets,format='png'){
