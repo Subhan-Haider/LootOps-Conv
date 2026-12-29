@@ -56,7 +56,7 @@ function App(){
     {Object.entries(externalPages).map(([path,url])=><Route key={path} path={path} element={<ExternalRedirect url={url}/>}/>)}
     <Route path="/:pair" element={<PairRoute matrix={matrix}/>}/>
     <Route path="*" element={<Missing/>}/>
-  </Routes></div>{location.pathname!=='/editor'&&<Footer/>}</>
+  </Routes></div><Footer/></>
 }
 function ExternalRedirect({url}){
   useEffect(()=>{window.location.replace(url)},[url])

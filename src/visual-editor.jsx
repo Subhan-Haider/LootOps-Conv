@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, Barcode, Check, Circle, Copy, FileImage, FilePlus2, FileText, Grid3X3, Hand, Image, Layers3, Lock, Maximize, Minus, MousePointer2, PenLine, Plus, QrCode, Redo2, RotateCcw, Ruler, Scan, Signature, Slash, Square, Star, Type, Undo2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, Barcode, Check, Circle, Copy, FileImage, FilePlus2, FileText, Grid3X3, Hand, Image, Layers3, Lock, Maximize, Minus, MousePointer2, PenLine, Plus, QrCode, Redo2, RotateCcw, Ruler, Scan, ShieldCheck, Signature, Slash, Square, Star, Type, Undo2, Upload } from 'lucide-react'
 import { Alert, Check as ControlCheck, Dialog, Picker, Select } from './ui.jsx'
 import { remember, saveFile } from './client.js'
 import VisualCanvas from './visual-canvas.jsx'
@@ -377,14 +377,29 @@ export default function VisualEditor(){
     event.target.value=''
     if(file)addAsset(file,uploadKind.current,replacingLayer.current)
   }
-  return <main className="visual-page">
-    <div className="visual-top"><div className="visual-title"><Link to="/tools" className="icon-btn" title="Back to tools" aria-label="Back to tools"><ArrowLeft size={17}/></Link><h1>Visual Editor</h1>{source&&<span title={source.file.name}>{source.file.name}</span>}</div><div className="visual-actions">
+  return <main className={'visual-page'+(!page?' visual-intro-page':'')}>
+    <div className="visual-top"><div className="visual-title"><Link to="/tools" className="icon-btn" title="Back to tools" aria-label="Back to tools"><ArrowLeft size={19}/></Link><div className="visual-heading"><h1>Visual Editor</h1>{!page&&<p>Add text, shapes, signatures, and watermarks to images and PDFs.</p>}</div>{source&&<span title={source.file.name}>{source.file.name}</span>}</div>{page&&<div className="visual-actions">
       <button className="icon-btn" title="Undo" aria-label="Undo" disabled={!state.past.length} onClick={()=>dispatch({type:'undo'})}><Undo2 size={18}/></button>
       <button className="icon-btn" title="Redo" aria-label="Redo" disabled={!state.future.length} onClick={()=>dispatch({type:'redo'})}><Redo2 size={18}/></button>
       {page&&<><Picker onFiles={chooseSource} accept={visualAccept} multiple={false} compact>{open=><button className="button small visual-open" aria-label="Open document" disabled={!!pending} onClick={open}><Upload size={15}/><span>Open</span></button>}</Picker>{!isPdf&&<Select label="Export type" value={exportFormat} options={[[ 'png','PNG'],['jpeg','JPG'],['webp','WebP']]} onChange={setExportFormat}/>}<button className="button primary" onClick={save} disabled={!!pending}><ArrowDownToLine size={16}/>{pending==='Exporting…'?'Exporting…':isPdf?'Export PDF':'Export'}</button></>}
-    </div></div>
+    </div>}</div>
     {error&&<Alert onClose={()=>setError('')}>{error}</Alert>}
-    {!page?<div className="visual-empty"><Picker onFiles={chooseSource} accept={params.get('type')==='pdf'?'.pdf':visualAccept} multiple={false}>{(open,drag)=><><span className="upload-icon"><FilePlus2 size={24}/></span><strong>{drag?'Drop to open':params.get('type')==='pdf'?'Open a PDF':'Open an image or PDF'}</strong><span className="drop-hint">Add text, shapes, and watermarks directly on the canvas.</span><button className="button primary" disabled={!!pending} onClick={open}><Upload size={16}/>{pending||'Choose a file'}</button>{params.get('type')!=='pdf'&&<button className="text-action" disabled={!!pending} onClick={openSample}>Try the sample image <ArrowRight size={16}/></button>}</>}</Picker></div>:<div className="visual-layout">
+    {!page?<section className="visual-empty" aria-label="Open a document">
+      <div className="visual-upload-area">
+        <Picker onFiles={chooseSource} accept={params.get('type')==='pdf'?'.pdf':visualAccept} multiple={false}>{(open,drag)=><>
+          <span className="upload-icon"><FilePlus2 size={27} strokeWidth={1.75}/></span>
+          <strong>{drag?'Drop to open':params.get('type')==='pdf'?'Open a PDF':'Open an image or PDF'}</strong>
+          <span className="drop-hint">{params.get('type')==='pdf'?'Drag and drop a PDF to start editing.':'Drag and drop a file, or paste an image.'}</span>
+          <button className="button primary" disabled={!!pending} onClick={open}><Upload size={18}/>{pending||'Choose a file'}</button>
+          <small className="visual-upload-formats">{params.get('type')==='pdf'?'PDF · Up to 100 pages':'PDF, JPG, PNG, WebP, AVIF, GIF, BMP'}</small>
+        </>}</Picker>
+      </div>
+      <div className="visual-upload-footer">
+        <span><ShieldCheck size={16}/> Files stay on your device</span>
+        {params.get('type')!=='pdf'&&<button className="text-action" disabled={!!pending} onClick={openSample}>Try the sample image <ArrowRight size={15}/></button>}
+        <span>Up to 40 MB per file</span>
+      </div>
+    </section>:<div className="visual-layout">
       <aside className="visual-rail" aria-label="Insert and pages">
         <div className="visual-panel-head"><Plus size={17}/><strong>Insert</strong></div>
         <div className="visual-insert-grid">{insertOptions.map(([kind,label,Icon])=><button key={kind} className="visual-insert" onClick={()=>insert(kind)} disabled={!!pending}><Icon size={16}/><span>{label}</span></button>)}</div>
