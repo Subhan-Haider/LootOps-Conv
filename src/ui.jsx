@@ -26,8 +26,8 @@ export function Crumbs({items}) {
 export function PageIntro({title,description,children}) {
   return <div className="page-intro"><div><h1>{title}</h1>{description&&<p>{description}</p>}</div>{children}</div>
 }
-export function ToolGrid({capabilities}) {
-  return <div className="tool-grid">{Object.entries(categories).map(([key,category])=>{
+export function ToolGrid({capabilities,items=Object.entries(categories)}) {
+  return <div className="tool-grid">{items.map(([key,category])=>{
     const Icon=categoryIcons[key]
     return <Link className="tool-card" key={key} to={'/tools/'+key}><span className={'tool-icon tone-'+key}><Icon size={19}/></span><span className="tool-info"><strong>{category.label}</strong><small>{key==='pdf'?'Merge, split, edit':Object.keys(capabilities?.[key]||{}).length? Object.keys(capabilities[key]).slice(0,3).map(x=>x.toUpperCase()).join(', '):key==='presentation'?'LibreOffice required':'View tools'}</small></span><ArrowRight size={16} className="tool-arrow"/></Link>
   })}</div>

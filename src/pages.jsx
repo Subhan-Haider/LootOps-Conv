@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, ArrowDownToLine, ArrowRight, Braces, Check, ChevronLeft, ChevronRight, Clipboard, Code2, FileArchive, FileSearch, FileText, History, Image, Layers3, LayoutGrid, LockKeyhole, Moon, Search, Sun, Trash2 } from 'lucide-react'
+import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowRight, Braces, Check, ChevronLeft, ChevronRight, Clipboard, Code2, FileArchive, FileMinus2, FileOutput, FileSearch, FileStack, FileText, Hash, History, Image, Layers3, LayoutGrid, ListOrdered, LockKeyhole, Minimize2, Moon, RotateCw, Scissors, Search, Stamp, Sun, Trash2 } from 'lucide-react'
 import { asBytes, categories, categoryFor, extension, formatLabel, normalize, pdfOperations } from '../shared/catalog.js'
 import { externalPages } from '../shared/site-links.js'
 import { Alert, categoryIcons, Crumbs, Dialog, Empty, Field, FileType, PageIntro, Select, State, ToolGrid } from './ui.jsx'
@@ -16,11 +16,49 @@ const faq=[
  ['Do animated images keep all their frames?','Image Studio and the image converter work with a single frame. Convert video to GIF in the Video Converter to create an animation.'],
  ['Can I recover an old download?','Conversion History shows recent results and saved image previews. Open the source file again to recreate an output.']
 ]
+const workspaces=[
+  ['/studio','Image Studio','Resize, adjust, and export images.',Image],
+  ['/editor','Visual Editor','Add text, shapes, and signatures to files.',Layers3],
+  ['/tools/pdf','PDF tools','Merge, reorganize, and stamp PDF pages.',FileText],
+  ['/batch','Batch converter','Convert multiple files in one queue.',ArrowLeftRight],
+  ['/utilities','Text and data utilities','Format JSON, encode data, and create QR codes.',Braces]
+]
+const pdfToolIcons={merge:FileStack,extract:FileOutput,split:Scissors,remove:FileMinus2,reorder:ListOrdered,rotate:RotateCw,number:Hash,watermark:Stamp,compress:Minimize2}
+const pdfTools=pdfOperations.map(([key,title,description])=>['/tools/pdf/'+key,title,description,pdfToolIcons[key]])
+
+function DirectoryCards({items}){
+  return <div className="directory-grid">{items.map(([to,title,description,Icon])=><Link className="directory-card" key={to} to={to}>
+    <span className="directory-icon"><Icon size={22} aria-hidden="true"/></span>
+    <span className="directory-copy"><strong>{title}</strong><small>{description}</small></span>
+    <ArrowRight size={17} className="directory-arrow" aria-hidden="true"/>
+  </Link>)}</div>
+}
+
 export function Tools({matrix}){
   const [query,setQuery]=useState('')
-  const list=Object.entries(categories).filter(([key,item])=>!query||[key,item.label,item.title,item.description,...Object.keys(matrix[key]||{})].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
-  return <main className="page subpage"><Crumbs items={[[ 'All tools' ]]}/><PageIntro title="All tools" description="Choose a file type or open a dedicated workspace."/><SearchBox label="Search tools" value={query} onChange={setQuery}/>
-    {query.trim()?<div className="search-results">{list.length?list.map(([key,item])=><Link className="catalog-row" key={key} to={'/tools/'+key}><FileText size={18}/><span><strong>{item.title}</strong><small>{item.description}</small></span><ChevronRight size={17}/></Link>):<Empty icon={Search} title="No matching tools">Try a file extension or a tool name.</Empty>}</div>:<><ToolGrid capabilities={matrix}/><div className="section-heading subheading"><h2>Dedicated workspaces</h2></div><div className="utility-grid">{[[ '/studio','Image Studio','Edit, compare, and export images.',Image],['/editor','Visual Editor','Drag elements onto images and PDF pages.',Layers3],['/tools/pdf','PDF tools','Merge, reorganize, and stamp PDFs.',FileText],['/batch','Batch converter','Convert several files and download a ZIP.',Layers3],['/utilities','Text and data utilities','Format JSON, convert colors, and more.',Braces]].map(([to,title,desc,Icon])=><Link key={to} className="utility-card" to={to}><Icon size={21}/><strong>{title}</strong><span>{desc}</span><ArrowRight size={17}/></Link>)}</div></>}
+  const term=query.trim().toLowerCase()
+  const matches=values=>values.join(' ').toLowerCase().includes(term)
+  const list=Object.entries(categories).filter(([key,item])=>matches([key,item.label,item.title,item.description,...Object.keys(matrix[key]||{}),...Object.values(matrix[key]||{}).flat()]))
+  const workspaceResults=workspaces.filter(([,title,description])=>matches([title,description]))
+  const pdfResults=term?pdfTools.filter(([,title,description])=>matches([title,description])):[]
+  const count=list.length+workspaceResults.length+pdfResults.length
+  return <main className="page subpage tools-page">
+    <Crumbs items={[[ 'All tools' ]]}/>
+    <header className="tools-intro">
+      <div><h1>All tools</h1><p>Convert, edit, and organize your files in one workspace.</p></div>
+      <SearchBox label="Search tools" value={query} onChange={setQuery}/>
+    </header>
+    {term&&<p className="tool-search-count" role="status">{count} {count===1?'tool':'tools'} found</p>}
+    {list.length>0&&<section className="tool-directory-section" aria-label="File types">
+      <div className="section-heading"><h2>File types</h2><Link className="text-action" to="/formats">Supported formats <ArrowRight size={15}/></Link></div>
+      <ToolGrid capabilities={matrix} items={list}/>
+    </section>}
+    {workspaceResults.length>0&&<section className="tool-directory-section" aria-label="Dedicated workspaces">
+      <div className="section-heading"><h2>Dedicated workspaces</h2></div>
+      <DirectoryCards items={workspaceResults}/>
+    </section>}
+    {pdfResults.length>0&&<section className="tool-directory-section" aria-label="PDF page tools"><div className="section-heading"><h2>PDF page tools</h2></div><DirectoryCards items={pdfResults}/></section>}
+    {!count&&<div className="tool-search-empty"><Empty icon={Search} title="No matching tools">Try a file extension or a tool name.</Empty><button className="button" onClick={()=>setQuery('')}>Clear search</button></div>}
   </main>
 }
 export function Batch({matrix}){
@@ -56,8 +94,8 @@ export function Category({matrix,kind,operation,from,to}){
   const title=entry?.[1]||(from?formatLabel(from)+' to '+formatLabel(to):item.title)
   const desc=entry?.[2]||(from?'Convert '+formatLabel(from)+' files to '+formatLabel(to)+'. Choose your files to start.':item.description)
   const links=Object.entries(matrix[kind]||{}).flatMap(([f,list])=>list.filter(t=>t!==f).map(t=>[f,t])).slice(0,8)
-  return <main className="page subpage"><Crumbs items={[[ 'All tools','/tools'],...(entry||from?[[item.title,'/tools/'+kind]]:[]),[title]]}/><PageIntro title={title} description={desc}>{kind==='image'&&<Link className="button" to="/studio"><Image size={16}/> Open Image Studio</Link>}{kind==='pdf'&&!operation&&!from&&<Link className="button primary" to="/editor?type=pdf"><Layers3 size={16}/> Open PDF Visual Editor</Link>}</PageIntro>
-    {kind==='pdf'&&!operation&&!from?<div className="pdf-grid">{pdfOperations.map(([key,label,description])=><Link className="utility-card" key={key} to={'/tools/pdf/'+key}><FileText size={21}/><strong>{label}</strong><span>{description}</span><ArrowRight size={17}/></Link>)}</div>:Object.keys(matrix[kind]||{}).length?<div className="category-layout"><Converter matrix={matrix} category={kind} operation={operation} from={from} to={to}/><aside className="context-panel"><h2>{operation?'PDF workspace':'Available formats'}</h2>{operation?<><p>Files are processed in a private job and removed after the result is retrieved.</p><Link className="text-action" to="/tools/pdf">More PDF tools <ArrowRight size={15}/></Link></>:<><p>Choose an input format to see compatible outputs.</p><div className="format-pills">{Object.keys(matrix[kind]).map(x=><span key={x}>{formatLabel(x)}</span>)}</div><Link className="text-action" to="/formats">View format catalog <ArrowRight size={15}/></Link></>}</aside></div>:<Empty icon={LockKeyhole} title="Conversion engine unavailable">Install LibreOffice and restart Fileform to enable presentation conversion.</Empty>}
+  return <main className="page subpage category-page"><Crumbs items={[[ 'All tools','/tools'],...(entry||from?[[item.title,'/tools/'+kind]]:[]),[title]]}/><PageIntro title={title} description={desc}>{kind==='image'&&<Link className="button" to="/studio"><Image size={16}/> Open Image Studio</Link>}{kind==='pdf'&&!operation&&!from&&<Link className="button primary" to="/editor?type=pdf"><Layers3 size={16}/> Open PDF Visual Editor</Link>}</PageIntro>
+    {kind==='pdf'&&!operation&&!from?<section className="tool-directory-section" aria-label="PDF page tools"><div className="section-heading"><h2>PDF page tools</h2></div><DirectoryCards items={pdfTools}/></section>:Object.keys(matrix[kind]||{}).length?<div className="category-layout"><Converter matrix={matrix} category={kind} operation={operation} from={from} to={to}/><aside className="context-panel"><h2>{operation?'PDF workspace':'Available formats'}</h2>{operation?<><p>Files are processed in a private job and removed after the result is retrieved.</p><Link className="text-action" to="/tools/pdf">More PDF tools <ArrowRight size={15}/></Link></>:<><p>Choose an input format to see compatible outputs.</p><div className="format-pills">{Object.keys(matrix[kind]).map(x=><span key={x}>{formatLabel(x)}</span>)}</div><Link className="text-action" to="/formats">View format catalog <ArrowRight size={15}/></Link></>}</aside></div>:<Empty icon={LockKeyhole} title="Conversion engine unavailable">Install LibreOffice and restart Fileform to enable presentation conversion.</Empty>}
     {!operation&&links.length>0&&<section className="related"><h2>Common conversions</h2><div className="related-links">{links.map(([f,t])=><Link key={f+t} to={'/'+f+'-to-'+t}>{formatLabel(f)} <ArrowRight size={13}/> {formatLabel(t)}</Link>)}</div></section>}
   </main>
 }
@@ -195,11 +233,11 @@ function HistoryThumbnail({row,category,onPreview}){
   </button>
 }
 export function SettingsPage({theme,setTheme}){
-  return <main className="page subpage narrow"><Crumbs items={[[ 'Settings' ]]}/><PageIntro title="Settings" description="Preferences for this browser."/><div className="settings-panel"><div><h2>Appearance</h2><p>Choose how Fileform appears on this device.</p></div><div className="segment"><button aria-pressed={theme==='light'} className={theme==='light'?'active':''} onClick={()=>setTheme('light')}><Sun size={15}/> Light</button><button aria-pressed={theme==='dark'} className={theme==='dark'?'active':''} onClick={()=>setTheme('dark')}><Moon size={15}/> Dark</button></div></div><div className="settings-panel"><div><h2>File history</h2><p>View or clear the conversion records saved on this device.</p></div><Link className="button" to="/history">View history</Link></div><div className="settings-panel"><div><h2>Developer access</h2><p>API reference and administrator dashboard.</p></div><div className="filter-bar"><Link className="button" to="/api-docs">API docs</Link><Link className="button" to="/admin">Admin</Link></div></div></main>
+  return <main className="page subpage narrow settings-page"><Crumbs items={[[ 'Settings' ]]}/><PageIntro title="Settings" description="Preferences for this browser."/><div className="settings-panel"><div><h2>Appearance</h2><p>Choose how Fileform appears on this device.</p></div><div className="segment"><button aria-pressed={theme==='light'} className={theme==='light'?'active':''} onClick={()=>setTheme('light')}><Sun size={15}/> Light</button><button aria-pressed={theme==='dark'} className={theme==='dark'?'active':''} onClick={()=>setTheme('dark')}><Moon size={15}/> Dark</button></div></div><div className="settings-panel"><div><h2>File history</h2><p>View or clear the conversion records saved on this device.</p></div><Link className="button" to="/history">View history</Link></div><div className="settings-panel"><div><h2>Developer access</h2><p>API reference and administrator dashboard.</p></div><div className="filter-bar"><Link className="button" to="/api-docs">API docs</Link><Link className="button" to="/admin">Admin</Link></div></div></main>
 }
 export function InfoPage({kind}){
   const titles={faq:'Frequently asked questions',terms:'Terms of use'}
-  return <main className="page subpage narrow"><Crumbs items={[[titles[kind]]]}/><PageIntro title={titles[kind]}/>
+  return <main className="page subpage narrow info-page"><Crumbs items={[[titles[kind]]]}/><PageIntro title={titles[kind]}/>
   {kind==='faq'?<><div className="faq">{faq.map(([question,answer])=><details key={question}><summary>{question}<ChevronRight size={17}/></summary><p>{answer}</p></details>)}</div><div className="settings-panel"><div><h2>Technical reference</h2><p>Read the format catalog or API reference for engine details.</p></div><Link className="button" to="/formats">Supported formats</Link></div><nav className="related-links" aria-label="More information"><a href={externalPages['/about']}>About</a><a href={externalPages['/support']}>Help &amp; support</a><Link to="/terms">Terms of use</Link></nav></>:<div className="prose-panel">
   <h2>File permissions</h2><p>Submit files that you are authorized to process. Review the result before relying on it in a workflow.</p><h2>Service limits</h2><p>Available formats, file limits, and storage depend on the installation. Keep a local copy of your originals and save outputs while they are available.</p>
   </div>}</main>
@@ -338,9 +376,9 @@ export function Admin({developer=false}){
     setError('');setLoading(true)
     try{const response=await fetch('/api/admin',{headers:{Authorization:'Bearer '+key}});const result=await response.json();if(!response.ok)throw Error(result.error);setData(result);setCredential(key);setToken('')}catch(err){setError(err.message);setData(null)}finally{setLoading(false)}
   }
-  if(developer)return <main className="page subpage narrow"><Crumbs items={[[ 'API documentation','/api-docs'],['Developer dashboard']]}/><PageIntro title="Developer dashboard" description="Configure integration access for this Fileform installation."/><div className="prose-panel"><h2>API keys</h2><p>Set <code>FILEFORM_API_KEYS</code> to a comma-separated list of operator-managed keys. Restart the service to apply changes. Remove a key from the list to revoke it.</p><Link className="button" to="/api-docs"><Code2 size={17}/> API reference</Link></div><div className="settings-panel"><div><h2>Service metrics</h2><p>View active jobs, conversion results, and resource usage with administrator access.</p></div><Link className="button" to="/admin">Open admin</Link></div></main>
+  if(developer)return <main className="page subpage narrow developer-page"><Crumbs items={[[ 'API documentation','/api-docs'],['Developer dashboard']]}/><PageIntro title="Developer dashboard" description="Configure integration access for this Fileform installation."/><div className="prose-panel"><h2>API keys</h2><p>Set <code>FILEFORM_API_KEYS</code> to a comma-separated list of operator-managed keys. Restart the service to apply changes. Remove a key from the list to revoke it.</p><Link className="button" to="/api-docs"><Code2 size={17}/> API reference</Link></div><div className="settings-panel"><div><h2>Service metrics</h2><p>View active jobs, conversion results, and resource usage with administrator access.</p></div><Link className="button" to="/admin">Open admin</Link></div></main>
   const rows=data?[...data.recent,...data.history].filter(row=>(filter==='all'||row.status===filter)&&(timeRange==='all'||row.time>=Date.now()-Number(timeRange))&&[row.id,row.category,row.format].join(' ').includes(search.toLowerCase().trim())):[]
-  return <main className="page subpage"><Crumbs items={[[ 'Admin dashboard' ]]}/><PageIntro title="Admin dashboard" description="Monitor server conversions and worker activity.">{data&&<button className="button" onClick={()=>fetchAdmin(credential)} disabled={loading}>{loading?'Refreshing…':'Refresh'}</button>}</PageIntro>
+  return <main className="page subpage admin-page"><Crumbs items={[[ 'Admin dashboard' ]]}/><PageIntro title="Admin dashboard" description="Monitor server conversions and worker activity.">{data&&<button className="button" onClick={()=>fetchAdmin(credential)} disabled={loading}>{loading?'Refreshing…':'Refresh'}</button>}</PageIntro>
   {error&&<Alert onClose={()=>setError('')}>{error}</Alert>}
   {!data?<form className="admin-access" onSubmit={event=>{event.preventDefault();fetchAdmin(token)}}><span className="empty-icon"><LockKeyhole size={23}/></span><h2>Administrator access</h2><Field label="Admin token"><input type="password" value={token} onChange={event=>setToken(event.target.value)} required autoComplete="off"/></Field><button className="button primary" disabled={loading||!token}>{loading?'Checking…':'Open dashboard'}<ArrowRight size={16}/></button></form>:<>
     <div className="metric-grid">{[[ 'Total jobs',data.totals.submitted],['Completed',data.totals.done],['Failed',data.totals.failed],['Active / queued',data.active+' / '+data.queued]].map(([label,value])=><div className="metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
@@ -374,5 +412,5 @@ export function Utilities(){
       }
     }catch(err){setError(err.message)}
   }
-  return <main className="page subpage"><Crumbs items={[[ 'All tools','/tools'],['Utilities']]}/><PageIntro title="Text and data utilities" description="Format JSON, encode and decode Base64, or convert a color on your device."/><div className="utility-editor"><Field label="Operation"><Select label="Operation" value={operation} onChange={value=>{setOperation(value);setOutput('');setError('')}} options={[[ 'json','Format JSON'],['encode','Base64 encode'],['decode','Base64 decode'],['color','HEX to RGB and HSL']]}/></Field><div className="utility-text"><Field label="Input"><textarea rows={9} maxLength={500000} value={input} onChange={event=>setInput(event.target.value)} placeholder={operation==='color'?'#4064F8':'Enter text'}/></Field><Field label="Output"><textarea rows={9} readOnly value={output}/></Field></div>{error&&<Alert>{error}</Alert>}<div className="filter-bar"><button className="button primary" onClick={run} disabled={!input}>Run <ArrowRight size={16}/></button><button className="button" disabled={!output} onClick={()=>saveFile(new Blob([output],{type:'text/plain'}),operation==='json'?'formatted.json':'fileform-output.txt')}>Download output</button></div></div><Suspense fallback={<p role="status">Loading tools…</p>}><DataTools/></Suspense></main>
+  return <main className="page subpage utilities-page"><Crumbs items={[[ 'All tools','/tools'],['Utilities']]}/><PageIntro title="Text and data utilities" description="Format JSON, encode and decode Base64, or convert a color on your device."/><div className="utility-editor"><Field label="Operation"><Select label="Operation" value={operation} onChange={value=>{setOperation(value);setOutput('');setError('')}} options={[[ 'json','Format JSON'],['encode','Base64 encode'],['decode','Base64 decode'],['color','HEX to RGB and HSL']]}/></Field><div className="utility-text"><Field label="Input"><textarea rows={9} maxLength={500000} value={input} onChange={event=>setInput(event.target.value)} placeholder={operation==='color'?'#4064F8':'Enter text'}/></Field><Field label="Output"><textarea rows={9} readOnly value={output}/></Field></div>{error&&<Alert>{error}</Alert>}<div className="filter-bar"><button className="button primary" onClick={run} disabled={!input}>Run <ArrowRight size={16}/></button><button className="button" disabled={!output} onClick={()=>saveFile(new Blob([output],{type:'text/plain'}),operation==='json'?'formatted.json':'fileform-output.txt')}>Download output</button></div></div><Suspense fallback={<p role="status">Loading tools…</p>}><DataTools/></Suspense></main>
 }
